@@ -14,18 +14,20 @@ export const ADMIN_COOKIE_MAX_AGE = 60 * 60 * 12 // 12 heures
 const TOKEN_PAYLOAD = "smart-booking-rdc::admin-session::v1"
 
 export function configuredAdminCode(): string {
-  return (process.env.ADMIN_ACCESS_CODE ?? "").trim() || "admin243"
+  return (process.env.ADMIN_ACCESS_CODE ?? "").trim() || (process.env.NODE_ENV === "production" ? "" : "admin243")
 }
 
 export function validAdminCodes(): string[] {
-  const codes = [configuredAdminCode()]
+  const codes = [configuredAdminCode()].filter(Boolean)
   // Codes de développement acceptés uniquement hors production.
   if (process.env.NODE_ENV !== "production") codes.push("admin", "smart2026")
   return codes.map((c) => c.toLowerCase())
 }
 
 export function adminSessionToken(): string {
-  return createHmac("sha256", configuredAdminCode()).update(TOKEN_PAYLOAD).digest("hex")
+  const code = configuredAdminCode()
+  if (!code) throw new Error("ADMIN_ACCESS_CODE doit être configuré en production.")
+  return createHmac("sha256", code).update(TOKEN_PAYLOAD).digest("hex")
 }
 
 export function safeEqual(a: string, b: string): boolean {
@@ -38,6 +40,6 @@ export function safeEqual(a: string, b: string): boolean {
 /** true si la requête porte un cookie de session administrateur valide. */
 export function isAdminRequest(request: NextRequest): boolean {
   const value = request.cookies.get(ADMIN_COOKIE_NAME)?.value
-  if (!value) return false
+  if (!value || !configuredAdminCode()) return false
   return safeEqual(value, adminSessionToken())
 }

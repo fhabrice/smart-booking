@@ -36,16 +36,16 @@ export function Header() {
     pathname === item.href || (!!item.matchPrefix && pathname.startsWith(item.href + "/"))
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-zinc-100 bg-white/80 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/80">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 w-full border-b border-zinc-100 bg-[#faf8f3]/95 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/80">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-6 lg:gap-8">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 via-red-500 to-blue-600 text-white shadow-md">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2b4232] text-white shadow-md">
               <Sparkles className="h-4 w-4" />
             </div>
             <div className="leading-tight">
               <span className="block text-[15px] font-bold tracking-tight">
-                Smart Booking <span className="text-amber-600">RDC</span>
+                Smart Booking <span className="text-[#87966e]">RDC</span>
               </span>
               <span className="hidden text-[10px] font-medium text-zinc-500 sm:block">
                 Tous les services de votre cérémonie 🇨🇩
@@ -53,15 +53,15 @@ export function Header() {
             </div>
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex">
-            {nav.map((item) => (
+          <nav className="hidden items-center gap-1 lg:flex">
+            {nav.filter((item) => ["/", "/bookings", "/provider"].includes(item.href)).map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 className={cn(
                   "relative flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
                   isActive(item)
-                    ? "bg-zinc-900 text-white dark:bg-white dark:text-black"
+                    ? "bg-[#e9eee2] text-[#304632] dark:bg-white dark:text-black"
                     : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
                 )}
               >
@@ -89,8 +89,8 @@ export function Header() {
             )}
           </Link>
 
-          <Link href="/events/new" className="hidden sm:block">
-            <Button size="sm" className="gap-2 bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-600 hover:to-red-600">
+          <Link href="/events/new" className="hidden xl:block">
+            <Button size="sm" className="gap-2 bg-[#2b4232] hover:bg-[#3d5b43]">
               <CalendarDays className="h-4 w-4" />
               Organiser ma cérémonie
             </Button>
@@ -98,8 +98,9 @@ export function Header() {
 
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 md:hidden dark:border-zinc-800"
-            aria-label="Menu"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 lg:hidden dark:border-zinc-800"
+            aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -107,7 +108,7 @@ export function Header() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-zinc-100 bg-white px-4 py-4 dark:border-zinc-800 dark:bg-zinc-950 md:hidden">
+        <div className="border-t border-zinc-100 bg-white px-4 py-4 dark:border-zinc-800 dark:bg-zinc-950 lg:hidden">
           <nav className="flex flex-col gap-2">
             {nav.map((item) => (
               <Link

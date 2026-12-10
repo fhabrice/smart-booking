@@ -146,7 +146,7 @@ Ouvrez [http://localhost:3000](http://localhost:3000) dans votre navigateur.
 - **Panier & Devis** : `/cart`
 - **Espace Prestataires** : `/provider`
 - **Espace Super-Admin** : `/admin` — protégé par mot de passe, **sans bouton démo ni code affiché**.
-  Le code est défini par la variable d'environnement `ADMIN_ACCESS_CODE` (secours : `admin243`).
+  Le code est défini par la variable d'environnement `ADMIN_ACCESS_CODE` (secours en développement uniquement : `admin243`; aucun accès admin sans code en production).
 
 > `npm run dev` seul fonctionne aussi, mais **sans base de données configurée** la vitrine affiche
 > l'état vide « Base de données requise » — branchez `dev:local` (ci-dessous) ou un vrai projet
@@ -283,14 +283,13 @@ réécrire l'interface.
 - L'écran de connexion `/admin` demande le code secret ; **il n'affiche ni code par défaut ni bouton d'accès « démo » 1-clic**.
 - La vérification est **côté serveur** : Route Handler `POST/GET /api/admin/auth`
   (`src/app/api/admin/auth/route.ts`). Le code ne figure donc dans **aucun bundle JavaScript** livré au navigateur.
-- Comparaison en temps constant (`crypto.timingSafeEqual`) contre la variable `ADMIN_ACCESS_CODE` (secours : `admin243`).
+- Comparaison en temps constant (`crypto.timingSafeEqual`) contre la variable `ADMIN_ACCESS_CODE` (secours en développement uniquement : `admin243`; aucun accès admin sans code en production).
 - Session matérialisée par un **cookie httpOnly signé (HMAC-SHA256)** : `Secure` en production, `SameSite=lax`,
   durée 12 h. Il ne peut pas être forgé depuis le navigateur sans connaître le code.
 - Les codes de développement (`admin`, `smart2026`) ne sont acceptés **que** lorsque `NODE_ENV !== "production"`.
 - `logout()` révoque le cookie côté serveur.
 
-> ⚠️ En production, définissez `ADMIN_ACCESS_CODE` dans Netlify avec une valeur forte : la valeur de
-> secours `admin243` est publique (documentée dans ce README).
+> ⚠️ En production, définissez `ADMIN_ACCESS_CODE` dans Netlify avec une valeur forte : sans cette variable l’accès administrateur est désactivé.
 
 ---
 
