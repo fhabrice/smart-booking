@@ -187,7 +187,7 @@ export function rowToPayout(row: Row): PayoutRequest {
 export async function dbListPublicServices(): Promise<Service[]> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("listPublicServices", "client indisponible")
-  const [{ data, error }, { data: suspended }] = await Promise.all([
+  const [{ data, error }, { data: suspended, error: suspendedError }] = await Promise.all([
     sb!
       .from("services")
       .select("*")
@@ -198,10 +198,12 @@ export async function dbListPublicServices(): Promise<Service[]> {
     sb!.from("providers").select("name").eq("status", "suspended"),
   ])
   if (error) fail("listPublicServices", error.message)
+  if (suspendedError) fail("listPublicServices providers", suspendedError.message)
   const suspendedNames = new Set((suspended ?? []).map((p: Row) => String(p.name).toLowerCase()))
   return (data ?? [])
     .map(rowToService)
     .filter((s) => !suspendedNames.has(s.provider.name.toLowerCase()))
+    .map((service) => ({ ...service, adminFeedback: undefined }))
 }
 
 /** Toutes les prestations (tous statuts, suppressions logiques incluses) — admin. */

@@ -560,6 +560,37 @@ drop policy if exists "ref_read" on public.event_types;
 create policy "ref_read" on public.event_types for select using (true);
 
 -- ============================================================================
+-- Accès direct à l'API Supabase : les routes Next.js utilisent exclusivement
+-- le rôle serveur. Les politiques de lecture ci-dessus ne suffisent pas à
+-- protéger certaines colonnes sensibles ni à isoler les données par personne.
+-- Aucune table de l'application ni la vue propriétaire ne doit donc être
+-- accessible aux rôles publics tant que l'authentification par utilisateur
+-- et les autorisations côté serveur ne sont pas en place.
+-- Ne révoque pas les privilèges d'autres objets du schéma public.
+-- ============================================================================
+do $$
+declare
+  object_name text;
+  role_name text;
+begin
+  foreach object_name in array array[
+    'providers', 'services', 'services_public', 'ceremony_events', 'bookings',
+    'cart_items', 'quotes', 'messages', 'payout_requests', 'activity_log',
+    'reviews', 'platform_accounts', 'categories', 'cities', 'event_types'
+  ] loop
+    execute format('revoke all privileges on table public.%I from public', object_name);
+    foreach role_name in array array['anon', 'authenticated'] loop
+      if exists (select 1 from pg_roles where rolname = role_name) then
+        execute format('revoke all privileges on table public.%I from %I', object_name, role_name);
+      end if;
+    end loop;
+    if exists (select 1 from pg_roles where rolname = 'service_role') then
+      execute format('grant all privileges on table public.%I to service_role', object_name);
+    end if;
+  end loop;
+end $$;
+
+-- ============================================================================
 -- 6. FIN — vérification rapide
 -- ============================================================================
 -- select table_name from information_schema.tables

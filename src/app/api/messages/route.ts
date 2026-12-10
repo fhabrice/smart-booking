@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic"
  * POST /api/messages — envoi d'un message (client ↔ prestataire ↔ admin).
  */
 export async function GET(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const params = request.nextUrl.searchParams
@@ -47,6 +48,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const body = (await request.json()) as Partial<ChatMessage>

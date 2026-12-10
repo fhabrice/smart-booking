@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { isAdminRequest } from "@/lib/server/admin-auth"
 import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
 import { dbCreateProvider, dbListProviders, dbLogActivity, DbError } from "@/lib/server/db"
 
@@ -11,7 +12,8 @@ export const dynamic = "force-dynamic"
  * POST /api/providers — inscription d'un nouveau prestataire.
  * Le statut est forcé à "pending" (validation administrative obligatoire).
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     return NextResponse.json({ ok: true, data: await dbListProviders() })
@@ -22,6 +24,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const body = await request.json()

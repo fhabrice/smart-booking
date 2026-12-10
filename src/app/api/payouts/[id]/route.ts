@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic"
  * Corps : { action: "process", transactionRef } | { action: "reject", notes }
  */
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   if (!isAdminRequest(request)) {
     return NextResponse.json({ ok: false, error: "Traitement réservé à l'administrateur." }, { status: 401 })

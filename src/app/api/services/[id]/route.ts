@@ -1,18 +1,20 @@
 import { NextRequest, NextResponse } from "next/server"
 import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
 import { isAdminRequest } from "@/lib/server/admin-auth"
-import { dbDeleteService, dbGetService, dbLogActivity, dbUpdateService, DbError, type ServicePatch } from "@/lib/server/db"
+import { dbDeleteService, dbGetService, dbListPublicServices, dbLogActivity, dbUpdateService, DbError, type ServicePatch } from "@/lib/server/db"
 
 export const dynamic = "force-dynamic"
 
 type Params = { params: Promise<{ id: string }> }
 
 /** GET /api/services/[id] — détail d'une prestation. */
-export async function GET(_request: NextRequest, { params }: Params) {
+export async function GET(request: NextRequest, { params }: Params) {
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const { id } = await params
-    const service = await dbGetService(id)
+    const service = isAdminRequest(request)
+      ? await dbGetService(id)
+      : (await dbListPublicServices()).find((item) => item.id === id)
     if (!service) {
       return NextResponse.json({ ok: false, error: "Prestation introuvable." }, { status: 404 })
     }
@@ -24,21 +26,15 @@ export async function GET(_request: NextRequest, { params }: Params) {
 }
 
 /**
- * PATCH /api/services/[id] — mise à jour d'une prestation.
- * Champs « modération » (adminApprovalStatus, adminFeedback, isDeleted) :
- * réservés à l'administrateur (cookie de session admin requis).
+ * PATCH /api/services/[id] — réservé à l’administrateur en attendant
+ * une authentification prestataire et une vérification de propriété.
  */
 export async function PATCH(request: NextRequest, { params }: Params) {
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès réservé à l’administrateur." }, { status: 401 })
   try {
     const { id } = await params
     const body = (await request.json()) as ServicePatch
-
-    const touchesModeration =
-      body.adminApprovalStatus !== undefined || body.adminFeedback !== undefined || body.isDeleted !== undefined
-    if (touchesModeration && !isAdminRequest(request)) {
-      return NextResponse.json({ ok: false, error: "Modération réservée à l'administrateur." }, { status: 401 })
-    }
 
     const before = await dbGetService(id)
     const service = await dbUpdateService(id, body)
@@ -60,9 +56,10 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 }
 
-/** DELETE /api/services/[id] — le prestataire retire définitivement sa prestation. */
-export async function DELETE(_request: NextRequest, { params }: Params) {
+/** DELETE /api/services/[id] — réservé à l’administrateur. */
+export async function DELETE(request: NextRequest, { params }: Params) {
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès réservé à l’administrateur." }, { status: 401 })
   try {
     const { id } = await params
     await dbDeleteService(id)

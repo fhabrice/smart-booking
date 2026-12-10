@@ -1,6 +1,6 @@
 "use client"
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 import {
   PayoutRequest,
   ProviderAccount,
@@ -18,16 +18,14 @@ import { useAdmin } from "./admin-context"
  * routes /api/* (clé service_role conservée côté serveur).
  *
  *   • Aucune donnée de démo, aucun compte pré-chargé, aucune persistance
- *     métier en localStorage — seul le NOM du prestataire connecté est gardé
- *     sur l'appareil (simple session de confort).
+ *     métier en localStorage. Une session basée sur un simple nom ne donne
+ *     jamais de droits serveur ; les droits prestataire sont en cours de refonte.
  *   • `services` contient le catalogue public approuvé, enrichi des
  *     prestations du prestataire connecté (tous statuts) — ou de TOUTES les
  *     prestations quand l'administrateur est connecté.
  *   • Chaque action est enregistrée en base AVANT mise à jour de l'état
  *     local ; en cas d'erreur, une exception est levée (à afficher dans l'UI).
  */
-
-const SESSION_KEY = "sb-rdc-provider-session"
 
 export type ServicePatchInput = Partial<{
   name: string
@@ -102,26 +100,6 @@ export function ProviderSpaceProvider({ children }: { children: React.ReactNode 
   const [payoutRequests, setPayoutRequests] = useState<PayoutRequest[]>([])
   const [mounted, setMounted] = useState(false)
   const [dataError, setDataError] = useState<string | null>(null)
-  const sessionRestored = useRef(false)
-
-  // Session prestataire de l'appareil (confort — pas une donnée métier)
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(SESSION_KEY)
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (saved) setSession(saved)
-    } catch {}
-    sessionRestored.current = true
-  }, [])
-
-  useEffect(() => {
-    if (!sessionRestored.current) return
-    try {
-      if (session) localStorage.setItem(SESSION_KEY, session)
-      else localStorage.removeItem(SESSION_KEY)
-    } catch {}
-  }, [session])
-
   const loadAccounts = useCallback(async () => {
     setAccounts(await api.get<ProviderAccount[]>("/api/providers"))
   }, [])

@@ -30,6 +30,7 @@ const SELF_EDITABLE: (keyof ProviderPatch)[] = [
  * DELETE /api/providers/[id] — suppression du compte (admin uniquement).
  */
 export async function PATCH(request: NextRequest, { params }: Params) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const { id } = await params
@@ -58,6 +59,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 }
 
 export async function DELETE(request: NextRequest, { params }: Params) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   if (!isAdminRequest(request)) {
     return NextResponse.json({ ok: false, error: "Suppression réservée à l'administrateur." }, { status: 401 })

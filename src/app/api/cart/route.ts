@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { isAdminRequest } from "@/lib/server/admin-auth"
 import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
 import { dbListCartItems, dbReplaceCartItems, DbError } from "@/lib/server/db"
 
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic"
  * identifiant de session anonyme conservé par le navigateur du visiteur.
  */
 export async function GET(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const session = request.nextUrl.searchParams.get("session")?.trim()
@@ -26,6 +28,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const body = await request.json()

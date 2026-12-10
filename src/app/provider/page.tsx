@@ -2,17 +2,15 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { useProviderSpace } from "@/lib/provider-context"
 import { categories, cities, paymentMethods } from "@/lib/data"
 import {
-  BadgeCheck,
-  Star,
   MapPin,
   Briefcase,
   CalendarCheck,
   ShieldCheck,
   Wallet,
-  ArrowRight,
   Check,
   UserPlus,
   LogIn,
@@ -27,7 +25,7 @@ import { Button } from "@/components/ui/button"
 
 export default function ProviderLoginPage() {
   const router = useRouter()
-  const { session, mounted, login, registerProvider, accounts } = useProviderSpace()
+  const { session, mounted, registerProvider, accounts } = useProviderSpace()
 
   const [activeTab, setActiveTab] = useState<"register" | "login">("register")
 
@@ -47,9 +45,6 @@ export default function ProviderLoginPage() {
   const [payoutNumber, setPayoutNumber] = useState("")
   const [regError, setRegError] = useState("")
   const [submitting, setSubmitting] = useState(false)
-
-  // Formulaire de connexion
-  const [loginSearch, setLoginSearch] = useState("")
 
   useEffect(() => {
     if (mounted && session) router.replace("/provider/dashboard")
@@ -97,22 +92,10 @@ export default function ProviderLoginPage() {
     }
   }
 
-  const handleSelectLogin = (providerName: string) => {
-    login(providerName)
-    router.push("/provider/dashboard")
-  }
-
-  const filteredAccounts = accounts.filter(
-    (a) =>
-      !loginSearch ||
-      a.name.toLowerCase().includes(loginSearch.toLowerCase()) ||
-      a.city.toLowerCase().includes(loginSearch.toLowerCase()) ||
-      a.contactPerson.toLowerCase().includes(loginSearch.toLowerCase())
-  )
-
   return (
     <div className="min-h-screen bg-[#fcfcf9] dark:bg-zinc-950">
       {/* Hero */}
+      <div role="status" className="bg-amber-100 px-5 py-3 text-center text-sm text-amber-950">Espace prestataire temporairement indisponible : les autorisations par compte sont en cours de sécurisation.</div>
       <div className="relative overflow-hidden bg-zinc-900 py-12 text-white dark:bg-zinc-800 sm:py-16">
         <div className="absolute inset-0 -z-0 opacity-20">
           <img src="/images/band-1.jpg" alt="" className="h-full w-full object-cover" />
@@ -462,75 +445,12 @@ export default function ProviderLoginPage() {
           </div>
         )}
 
-        {/* TAB 2 : CONNEXION PRESTATAIRE EXISTANT */}
+        {/* La sélection par nom ne constitue pas une authentification. */}
         {activeTab === "login" && (
-          <div className="space-y-6">
-            <div className="text-center max-w-lg mx-auto">
-              <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-                🔐 Connexion Espace Prestataire
-              </div>
-              <h2 className="mt-3 text-2xl font-bold tracking-tight">Accédez à votre compte</h2>
-              <p className="mt-1 text-xs text-zinc-500">
-                Sélectionnez votre compte dans la liste ci-dessous pour gérer vos prestations, consulter vos demandes, faire vos affiches et voir vos rapports.
-              </p>
-            </div>
-
-            <div className="relative max-w-md mx-auto">
-              <input
-                value={loginSearch}
-                onChange={(e) => setLoginSearch(e.target.value)}
-                placeholder="Rechercher par nom de prestataire ou ville…"
-                className="w-full rounded-full border border-zinc-200 bg-white py-2.5 px-4 text-xs font-medium focus:border-amber-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredAccounts.map((provider) => (
-                <button
-                  key={provider.name}
-                  onClick={() => handleSelectLogin(provider.name)}
-                  className="group flex items-center gap-3 rounded-[20px] border border-zinc-200 bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 to-red-500 text-base font-bold text-white">
-                    {provider.name.charAt(0)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-sm font-bold">{provider.name}</span>
-                      {provider.verified && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" />}
-                    </div>
-                    <div className="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-500">
-                      <span className="flex items-center gap-0.5">
-                        <MapPin className="h-3 w-3" /> {provider.city}
-                      </span>
-                      <span className="flex items-center gap-0.5">
-                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" /> {provider.rating.toFixed(1)}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center gap-1 text-[10px]">
-                      <span
-                        className={`rounded-full px-2 py-0.5 font-bold ${
-                          provider.status === "approved"
-                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                            : provider.status === "pending"
-                            ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                            : "bg-red-100 text-red-800"
-                        }`}
-                      >
-                        {provider.status === "approved"
-                          ? "✓ Approuvé"
-                          : provider.status === "pending"
-                          ? "🟡 En attente admin"
-                          : "Suspendu"}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 group-hover:bg-zinc-900 group-hover:text-white dark:bg-zinc-800">
-                    <ArrowRight className="h-4 w-4" />
-                  </span>
-                </button>
-              ))}
-            </div>
+          <div className="mx-auto max-w-lg space-y-4 text-center">
+            <h2 className="text-2xl font-bold">Connexion sécurisée</h2>
+            <p className="text-sm text-zinc-600">Connectez-vous avec votre adresse e-mail et votre mot de passe. L’accès à l’espace prestataire reste en cours de sécurisation.</p>
+            <Link href="/compte" className="inline-block rounded-full bg-zinc-900 px-6 py-3 text-sm font-semibold text-white">Accéder à mon compte</Link>
           </div>
         )}
       </div>

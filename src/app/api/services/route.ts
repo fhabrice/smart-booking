@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic"
  * GET /api/services
  *   (défaut)                → vitrine publique : prestations approuvées,
  *                             non supprimées, non en pause, prestataire actif
- *   ?provider=<nom>         → toutes les prestations du prestataire (son espace)
+ *   ?provider=<nom>         → prestations du prestataire (admin uniquement provisoirement)
  *   ?scope=all              → toutes les prestations — ADMIN uniquement
  *
  * POST /api/services  — publication d'une prestation (statut "pending",
@@ -36,6 +36,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ ok: true, data: await dbListAllServices() })
     }
     if (provider) {
+      if (!isAdminRequest(request)) {
+        return NextResponse.json({ ok: false, error: "Accès réservé à l’administrateur." }, { status: 401 })
+      }
       return NextResponse.json({ ok: true, data: await dbListProviderServices(provider) })
     }
     return NextResponse.json({ ok: true, data: await dbListPublicServices() })
@@ -46,6 +49,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const body = await request.json()

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { isAdminRequest } from "@/lib/server/admin-auth"
 import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
 import { dbCreateEvent, dbListEvents, DbError } from "@/lib/server/db"
 
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic"
  * POST /api/events — création d'une cérémonie par un client.
  */
 export async function GET(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const ids = (request.nextUrl.searchParams.get("ids") ?? "")
@@ -24,6 +26,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const body = await request.json()

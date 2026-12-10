@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { isAdminRequest } from "@/lib/server/admin-auth"
 import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
 import { dbCreateQuote, DbError } from "@/lib/server/db"
 import type { QuoteData } from "@/lib/types"
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic"
 
 /** POST /api/quotes — enregistrement d'un devis pro-forma (panier → devis). */
 export async function POST(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const body = (await request.json()) as QuoteData & { paymentMethod?: string; sessionId?: string }
