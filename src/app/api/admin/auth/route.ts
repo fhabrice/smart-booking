@@ -14,8 +14,8 @@ import {
  * Le code secret est vérifié **côté serveur uniquement** : il n'est jamais
  * injecté dans le bundle JavaScript envoyé au navigateur.
  *
- * Variable d'environnement : ADMIN_ACCESS_CODE (secours : "admin243").
- * À changer impérativement en production (Netlify → Environment variables).
+ * Variable d'environnement : ADMIN_ACCESS_CODE (secours local uniquement : "admin243").
+ * Sans code configuré en production, aucune connexion admin n'est acceptée.
  *
  * La session est matérialisée par un cookie httpOnly contenant un jeton HMAC.
  */

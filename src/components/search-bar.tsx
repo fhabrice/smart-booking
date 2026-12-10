@@ -1,18 +1,10 @@
 "use client"
 
-import { useState } from "react"
-import { Search, MapPin, Sparkles } from "lucide-react"
-import { Button } from "./ui/button"
+import { Search, MapPin, ArrowRight } from "lucide-react"
 import { categories, cities } from "@/lib/data"
 
-export function SearchBar({
-  onSearch,
-  onCategoryChange,
-  onCityChange,
-  activeCategory,
-  activeCity,
-  counts,
-}: {
+export function SearchBar({ query, onSearch, onCategoryChange, onCityChange, activeCategory, activeCity, counts }: {
+  query: string
   onSearch: (q: string) => void
   onCategoryChange: (cat: string) => void
   onCityChange: (city: string) => void
@@ -20,73 +12,12 @@ export function SearchBar({
   activeCity: string
   counts?: Record<string, number>
 }) {
-  const [query, setQuery] = useState("")
-
-  return (
-    <div className="w-full">
-      {/* Main search */}
-      <div className="relative mx-auto flex max-w-3xl flex-col gap-2 rounded-3xl border border-zinc-200 bg-white p-2 shadow-xl shadow-zinc-200/50 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20 sm:flex-row sm:items-center sm:rounded-full">
-        <div className="flex flex-1 items-center gap-3 pl-3">
-          <Search className="h-4 w-4 shrink-0 text-zinc-600 dark:text-zinc-400" />
-          <input
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value)
-              onSearch(e.target.value)
-            }}
-            placeholder="Salle, traiteur, DJ, photographe…"
-            className="w-full bg-transparent py-2 text-sm font-medium placeholder:text-zinc-400 focus:outline-none"
-          />
-        </div>
-        <div className="hidden h-8 w-px bg-zinc-200 dark:bg-zinc-800 sm:block" />
-        <div className="flex flex-1 items-center gap-2 pl-3 sm:pl-0">
-          <MapPin className="h-4 w-4 shrink-0 text-zinc-400" />
-          <select
-            value={activeCity}
-            onChange={(e) => onCityChange(e.target.value)}
-            className="w-full bg-transparent py-2 text-sm font-medium text-zinc-700 focus:outline-none dark:text-zinc-300 dark:[&>option]:bg-zinc-900"
-            aria-label="Ville"
-          >
-            <option value="all">Toute la RDC 🇨🇩</option>
-            {cities.map((c) => (
-              <option key={c.id} value={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <Button className="h-11 gap-2 rounded-full bg-gradient-to-r from-amber-500 to-red-500 px-6 hover:from-amber-600 hover:to-red-600">
-          <Sparkles className="h-4 w-4" />
-          <span className="hidden sm:inline">Rechercher</span>
-        </Button>
-      </div>
-
-      {/* Categories */}
-      <div className="mt-6 flex items-center justify-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-        {categories.map((cat) => (
-          <button
-            key={cat.id}
-            onClick={() => onCategoryChange(cat.id)}
-            className={`group flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-all ${
-              activeCategory === cat.id
-                ? "border-zinc-900 bg-zinc-900 text-white shadow-md dark:border-white dark:bg-white dark:text-black"
-                : "border-zinc-200 bg-white/80 text-zinc-600 hover:border-zinc-300 hover:bg-white dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-400 dark:hover:bg-zinc-800"
-            }`}
-          >
-            <span className="text-base">{cat.icon}</span>
-            {cat.name}
-            <span
-              className={`rounded-full px-1.5 py-0.5 text-[11px] ${
-                activeCategory === cat.id
-                  ? "bg-white/20 text-white dark:bg-black/10 dark:text-black"
-                  : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800"
-              }`}
-            >
-              {counts?.[cat.id] ?? cat.count}
-            </span>
-          </button>
-        ))}
-      </div>
+  return <div>
+    <div className="grid gap-2 rounded-[24px] border border-[#e4e2d8] bg-white p-2 shadow-[0_10px_40px_rgba(48,56,40,0.05)] sm:grid-cols-[1fr_240px_auto] sm:items-center sm:rounded-full">
+      <label className="flex min-h-12 items-center gap-3 px-4"><Search className="h-5 w-5 shrink-0 text-[#89907e]" /><span className="sr-only">Rechercher une prestation</span><input value={query} onChange={(e) => onSearch(e.target.value)} placeholder="Salle, traiteur, photographe..." className="w-full bg-transparent text-sm text-[#292a24] placeholder:text-[#a2a59b] focus:outline-none" /></label>
+      <label className="flex min-h-12 items-center gap-3 border-t border-[#eeeee8] px-4 sm:border-l sm:border-t-0"><MapPin className="h-5 w-5 shrink-0 text-[#89907e]" /><span className="sr-only">Ville</span><select value={activeCity} onChange={(e) => onCityChange(e.target.value)} className="w-full bg-transparent text-sm text-[#4a5043] focus:outline-none"><option value="all">Toutes les villes</option>{cities.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}</select></label>
+      <a href="#catalogue-results" className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#2a4231] px-6 text-sm font-semibold text-white transition hover:bg-[#3d5b43]">Voir les résultats <ArrowRight className="h-4 w-4" /></a>
     </div>
-  )
+    <div className="mt-6 flex gap-2 overflow-x-auto pb-3 scrollbar-none" aria-label="Filtrer par catégorie">{categories.map((cat) => <button key={cat.id} type="button" onClick={() => onCategoryChange(cat.id)} aria-pressed={activeCategory === cat.id} className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold transition ${activeCategory === cat.id ? "border-[#2c4332] bg-[#2c4332] text-white" : "border-[#e2e2d7] bg-white text-[#62675a] hover:border-[#aeb9a3]"}`}><span aria-hidden="true">{cat.icon}</span>{cat.name}<span className={activeCategory === cat.id ? "text-white/65" : "text-[#a4a89b]"}>{counts?.[cat.id] ?? 0}</span></button>)}</div>
+  </div>
 }
