@@ -98,7 +98,7 @@ function PhonePreview() {
   return (
     <div role="img" aria-label="Aperçu de l’application Smart Booking RDC sur un téléphone" className="relative mx-auto h-[455px] w-full max-w-[350px]">
       <div className="absolute left-1/2 top-12 h-72 w-72 -translate-x-1/2 rounded-full bg-[#e3bd79]/15 blur-3xl" />
-      <div className="absolute left-1/2 top-2 w-[238px] -translate-x-1/2 rotate-[3deg] rounded-[40px] border-[7px] border-[#101511] bg-[#101511] p-[5px] shadow-[0_35px_80px_rgba(0,0,0,0.48)]">
+      <div className="phone-float absolute left-1/2 top-2 w-[238px] -translate-x-1/2 rotate-[3deg] rounded-[40px] border-[7px] border-[#101511] bg-[#101511] p-[5px] shadow-[0_35px_80px_rgba(0,0,0,0.48)]">
         <div className="relative h-[420px] overflow-hidden rounded-[30px] bg-[#faf8f3] text-[#29382c]">
           <div className="absolute left-1/2 top-2 z-20 h-[17px] w-[70px] -translate-x-1/2 rounded-full bg-[#101511]" />
           <div className="flex items-center justify-between px-4 pt-3 text-[9px] font-bold text-[#29382c]">

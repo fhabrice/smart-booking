@@ -36,6 +36,20 @@ body {
   100% { transform: translateX(100%); }
 }
 
+@keyframes phone-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -7px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .phone-float { animation: phone-float 7s ease-in-out infinite; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-float { animation: none; }
+  html { scroll-behavior: auto; }
+}
+
 /* A warmer editorial style for the public storefront. */
 .font-editorial { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; }
 .section-kicker { color: #8b936f; font-size: 11px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
