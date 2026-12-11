@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
-import { getRequestActor, hasSameOrigin } from "@/lib/server/authorization"
+import { getRequestActor, hasSameOriginOrAuthenticatedUser } from "@/lib/server/authorization"
 import { dbUpdateBookingStatus, DbError } from "@/lib/server/db"
 import type { Booking } from "@/lib/types"
 
@@ -9,9 +9,9 @@ type Params = { params: Promise<{ id: string }> }
 const ALLOWED_STATUSES: Booking["status"][] = ["confirmed", "completed", "cancelled"]
 
 export async function PATCH(request: NextRequest, { params }: Params) {
-  if (!hasSameOrigin(request)) return NextResponse.json({ ok: false, error: "Origine non autorisée." }, { status: 403 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   const actor = await getRequestActor(request)
+  if (!hasSameOriginOrAuthenticatedUser(request, actor)) return NextResponse.json({ ok: false, error: "Origine non autorisée." }, { status: 403 })
   if (!actor) return NextResponse.json({ ok: false, error: "Connexion requise." }, { status: 401 })
 
   try {

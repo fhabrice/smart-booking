@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { CalendarDays, Sparkles, Menu, X, Plus, Ticket, Briefcase, ShoppingBag, ShieldCheck, UserRound } from "lucide-react"
+import { CalendarDays, Sparkles, Menu, X, Plus, Ticket, Briefcase, ShoppingBag, ShieldCheck, Smartphone, UserRound } from "lucide-react"
 import { useState } from "react"
 import { useBookings } from "@/lib/booking-context"
 import { useCart } from "@/lib/cart-context"
@@ -31,6 +31,7 @@ export function Header() {
     { href: "/events/new", label: "Créer une cérémonie", icon: Plus },
     { href: "/bookings", label: "Mes réservations", icon: Ticket, badge: activeBookings || undefined },
     { href: "/provider", label: "Espace prestataires", icon: Briefcase, matchPrefix: true },
+    { href: "/#application-mobile", label: "Application mobile", icon: Smartphone },
     { href: "/compte", label: user ? "Mon compte" : "Connexion", icon: UserRound, matchPrefix: true },
     { href: "/admin", label: "Admin", icon: ShieldCheck, matchPrefix: true },
   ]
@@ -57,7 +58,7 @@ export function Header() {
           </Link>
 
           <nav className="hidden items-center gap-1 lg:flex">
-            {nav.filter((item) => ["/", "/bookings", "/provider"].includes(item.href)).map((item) => (
+            {nav.filter((item) => ["/", "/bookings", "/provider", "/#application-mobile"].includes(item.href)).map((item) => (
               <Link
                 key={item.href}
                 href={item.href}

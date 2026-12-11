@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
-import { getRequestActor, hasSameOrigin } from "@/lib/server/authorization"
+import { getRequestActor, hasSameOriginOrAuthenticatedUser } from "@/lib/server/authorization"
 import {
   dbCreateBooking,
   dbGetBookableService,
@@ -19,6 +19,25 @@ function validDate(value: string) {
   if (!DATE_RE.test(value)) return false
   const date = new Date(`${value}T00:00:00.000Z`)
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value
+}
+
+function withinBookingWindow(value: string) {
+  if (!validDate(value)) return false
+  const selected = new Date(`${value}T00:00:00.000Z`).valueOf()
+  const today = new Date()
+  const start = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+  const targetMonth = today.getUTCMonth() + 24
+  const targetYear = today.getUTCFullYear() + Math.floor(targetMonth / 12)
+  const normalizedMonth = targetMonth % 12
+  const lastDayOfTargetMonth = new Date(Date.UTC(targetYear, normalizedMonth + 1, 0)).getUTCDate()
+  const end = Date.UTC(targetYear, normalizedMonth, Math.min(today.getUTCDate(), lastDayOfTargetMonth))
+  return selected >= start && selected <= end
+}
+
+function validBookingTime(value: string) {
+  if (!TIME_RE.test(value)) return false
+  const [hour, minute] = value.split(":").map(Number)
+  return hour >= 6 && (minute === 0 || minute === 30) && !(hour === 23 && minute === 30)
 }
 
 export async function GET(request: NextRequest) {
@@ -46,9 +65,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!hasSameOrigin(request)) return NextResponse.json({ ok: false, error: "Origine non autorisée." }, { status: 403 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   const actor = await getRequestActor(request)
+  if (!hasSameOriginOrAuthenticatedUser(request, actor)) return NextResponse.json({ ok: false, error: "Origine non autorisée." }, { status: 403 })
   if (!actor?.userId || actor.role !== "customer") {
     return NextResponse.json({ ok: false, error: "Un compte client connecté est requis pour réserver." }, { status: 401 })
   }
@@ -61,8 +80,8 @@ export async function POST(request: NextRequest) {
     const date = typeof body?.date === "string" ? body.date.trim() : ""
     const time = typeof body?.time === "string" ? body.time.trim().slice(0, 5) : ""
     const paymentMethod = String(body?.paymentMethod ?? "")
-    if (!serviceId || !customerName || customerPhone.length < 8 || !validDate(date) || !TIME_RE.test(time) || !PAYMENT_METHODS.includes(paymentMethod)) {
-      return NextResponse.json({ ok: false, error: "Service, date, heure, coordonnées client et moyen de paiement valides requis." }, { status: 400 })
+    if (!serviceId || !customerName || customerPhone.length < 8 || !withinBookingWindow(date) || !validBookingTime(time) || !PAYMENT_METHODS.includes(paymentMethod)) {
+      return NextResponse.json({ ok: false, error: "Service, date dans les 24 prochains mois, créneau valide, coordonnées client et moyen de paiement requis." }, { status: 400 })
     }
 
     const offer = await dbGetBookableService(serviceId)

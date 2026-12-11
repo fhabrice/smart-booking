@@ -21,26 +21,38 @@ export type RequestActor = {
 }
 
 /**
- * Résout l'identité depuis la session Supabase vérifiée par Auth. Les rôles ne
+ * Résout l'identité depuis une session Supabase vérifiée par Auth. Les rôles ne
  * proviennent jamais du corps de requête, des métadonnées Auth ou du navigateur.
- * L'administrateur est reconnu par son cookie HMAC indépendant.
+ * Les navigateurs gardent leur session httpOnly; l'application native présente
+ * un access token Bearer validé par Supabase avant toute lecture de profil.
+ * L'administrateur reste reconnu par son cookie HMAC indépendant.
  */
 export async function getRequestActor(request: NextRequest): Promise<RequestActor | null> {
   if (isAdminRequest(request)) return { role: "admin" }
   if (!isSupabaseConfigured) return null
 
-  const auth = await createUserAuthClient()
-  if (!auth) return null
-
-  const { data, error } = await auth.auth.getUser()
-  const user = data.user
-  if (error || !user) return null
-
   const db = getSupabaseAdmin()
   if (!db) return null
+
+  const authorization = request.headers.get("authorization") ?? ""
+  const bearer = authorization.match(/^Bearer\s+([^\s]+)$/i)?.[1]
+  let user
+  if (bearer) {
+    if (process.env.USER_AUTH_ENABLED !== "true") return null
+    const { data, error } = await db.auth.getUser(bearer)
+    if (error || !data.user) return null
+    user = data.user
+  } else {
+    const auth = await createUserAuthClient()
+    if (!auth) return null
+    const { data, error } = await auth.auth.getUser()
+    if (error || !data.user) return null
+    user = data.user
+  }
+
   const { data: profile, error: profileError } = await db
     .from("user_profiles")
-    .select("role, display_name")
+    .select("role, display_name, phone")
     .eq("user_id", user.id)
     .maybeSingle()
   if (profileError || !profile || !["customer", "provider"].includes(profile.role)) return null
@@ -51,6 +63,7 @@ export async function getRequestActor(request: NextRequest): Promise<RequestActo
       userId: user.id,
       email: user.email ?? undefined,
       displayName: profile.display_name ?? undefined,
+      phone: profile.phone ?? undefined,
     }
   }
 
@@ -80,6 +93,13 @@ export async function getRequestActor(request: NextRequest): Promise<RequestActo
 export function hasSameOrigin(request: NextRequest): boolean {
   const origin = request.headers.get("origin")
   return Boolean(origin && origin === request.nextUrl.origin)
+}
+
+/** Un access token explicite remplace le cookie navigateur pour les clients natifs. */
+export function hasSameOriginOrAuthenticatedUser(request: NextRequest, actor: RequestActor | null): boolean {
+  const authorization = request.headers.get("authorization") ?? ""
+  const hasBearer = /^Bearer\s+[^\s]+$/i.test(authorization)
+  return hasSameOrigin(request) || (hasBearer && Boolean(actor?.userId))
 }
 
 export function unauthenticated(message = "Connexion requise.") {

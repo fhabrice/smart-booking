@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
-import { getRequestActor, hasSameOrigin } from "@/lib/server/authorization"
+import { getRequestActor, hasSameOriginOrAuthenticatedUser } from "@/lib/server/authorization"
 import { dbCreateEvent, dbListEvents, DbError } from "@/lib/server/db"
 
 export const dynamic = "force-dynamic"
@@ -22,9 +22,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!hasSameOrigin(request)) return NextResponse.json({ ok: false, error: "Origine non autorisée." }, { status: 403 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   const actor = await getRequestActor(request)
+  if (!hasSameOriginOrAuthenticatedUser(request, actor)) return NextResponse.json({ ok: false, error: "Origine non autorisée." }, { status: 403 })
   if (!actor?.userId || actor.role !== "customer") {
     return NextResponse.json({ ok: false, error: "Un compte client connecté est requis." }, { status: 401 })
   }
