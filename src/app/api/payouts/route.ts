@@ -9,7 +9,6 @@ const USD_TO_FC = Number(process.env.USD_TO_FC_RATE ?? process.env.NEXT_PUBLIC_U
 const PAYMENT_METHODS = ["M-Pesa", "Orange Money", "Airtel Money"]
 
 export async function GET(request: NextRequest) {
-  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   const actor = await getRequestActor(request)
   if (!actor) return NextResponse.json({ ok: false, error: "Connexion requise." }, { status: 401 })
