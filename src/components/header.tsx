@@ -40,7 +40,7 @@ export function Header() {
     <header className="sticky top-0 z-50 w-full border-b border-zinc-100 bg-[#faf8f3]/95 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/80">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:px-8">
         <div className="flex items-center gap-6 lg:gap-8">
-          <Link href="/" className="flex items-center gap-2.5">
+          <Link href="/" className="flex min-h-11 items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2b4232] text-white shadow-md">
               <Sparkles className="h-4 w-4" />
             </div>
@@ -85,7 +85,11 @@ export function Header() {
           </Link>
 
           {/* Bouton Panier Rapide */}
-          <Link href="/cart" className="relative flex h-9 items-center gap-1.5 rounded-full border border-zinc-200 px-3 text-xs font-semibold hover:border-amber-400 dark:border-zinc-800 dark:hover:border-amber-500">
+          <Link
+            href="/cart"
+            aria-label={`Ouvrir le panier et le devis${itemCount > 0 ? `, ${itemCount} prestation${itemCount > 1 ? "s" : ""}` : ""}`}
+            className="relative flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-zinc-200 px-2 text-xs font-semibold hover:border-amber-400 dark:border-zinc-800 dark:hover:border-amber-500 sm:h-9 sm:min-w-0 sm:justify-start sm:px-3"
+          >
             <ShoppingBag className="h-4 w-4 text-amber-600 dark:text-amber-400" />
             <span className="hidden sm:inline">Devis</span>
             {itemCount > 0 && (
