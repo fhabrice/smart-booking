@@ -110,13 +110,16 @@ export function ServiceCard({ service, featured }: { service: Service; featured?
         <h3 className="line-clamp-2 text-[15px] font-semibold leading-tight tracking-tight md:text-base">{service.name}</h3>
         <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">{service.description}</p>
 
-        <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-          <img src={service.provider.avatar} alt={service.provider.name} className="h-5 w-5 rounded-full object-cover" />
-          <span className="font-medium text-zinc-700 dark:text-zinc-300">{service.provider.name}</span>
-          <span>•</span>
-          <span className="flex items-center gap-1 truncate">
-            <MapPin className="h-3 w-3 shrink-0" /> {service.location}
-          </span>
+        <div className="mt-3 flex min-w-0 items-start gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+          <img src={service.provider.avatar} alt={service.provider.name} className="h-5 w-5 shrink-0 rounded-full object-cover" />
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="min-w-0 font-medium text-zinc-700 dark:text-zinc-300">{service.provider.name}</span>
+            <span aria-hidden="true" className="shrink-0">•</span>
+            <span className="inline-flex min-w-0 items-start gap-1">
+              <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
+              <span>{service.location}</span>
+            </span>
+          </div>
         </div>
 
         <div className="mt-auto flex items-end justify-between pt-4">

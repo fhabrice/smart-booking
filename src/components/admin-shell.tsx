@@ -137,7 +137,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#fcfcf9] dark:bg-zinc-950">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
-        <div className="grid gap-8 lg:grid-cols-[264px_1fr]">
+        <div className="grid min-w-0 gap-8 lg:grid-cols-[264px_minmax(0,1fr)]">
           {/* Sidebar Admin */}
           <aside className="hidden lg:block">
             <div className="sticky top-24 grid gap-4">

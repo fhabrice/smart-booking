@@ -17,7 +17,7 @@ const heroContainerVariants: Variants = {
 }
 
 const heroItemVariants: Variants = {
-  hidden: { opacity: 0, y: 18 },
+  hidden: { opacity: 1, y: 18 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.65, ease: "easeOut" } },
 }
 
@@ -28,7 +28,7 @@ function Reveal({ children, className, delay = 0, id }: { children: ReactNode; c
     <motion.div
       id={id}
       className={className}
-      initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+      initial={prefersReducedMotion ? false : { opacity: 1, y: 18 }}
       whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.16 }}
       transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.6, delay, ease: "easeOut" }}
@@ -89,7 +89,7 @@ export default function HomePage() {
           </motion.div>
           <motion.div
             className="absolute bottom-7 right-8 hidden items-center gap-3 rounded-full border border-white/25 bg-[#24352c]/60 px-4 py-2.5 text-xs backdrop-blur-md lg:flex"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+            initial={prefersReducedMotion ? false : { opacity: 1, y: 8 }}
             animate={prefersReducedMotion ? undefined : { opacity: 1, y: [0, -4, 0] }}
             transition={{ opacity: { duration: 0.6, delay: 0.9 }, y: { duration: 5, delay: 0.9, repeat: Infinity, ease: "easeInOut" } }}
           >
