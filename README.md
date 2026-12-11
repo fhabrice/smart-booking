@@ -306,3 +306,11 @@ réécrire l'interface.
 
 Sans ces variables, Netlify publie le site en mode local (`localStorage`) : la vitrine, le panier,
 les devis, l'espace prestataire et l'espace admin restent pleinement fonctionnels.
+
+---
+
+## 📱 Application mobile Android & iOS
+
+Une application Expo multiplateforme est disponible dans [`mobile/`](./mobile) : découverte du catalogue, authentification Supabase native, demandes de réservation, consultation et annulation des demandes encore en attente. Les réservations restent soumises à confirmation; aucun paiement n’est encaissé dans l’application.
+
+L’intégration de code ne signifie pas que les parcours de production sont validés. Le schéma `supabase-schema.sql` a été appliqué au projet Supabase `tysaqjzawprjxjlsbykh` sous la migration `20261211081842_initial_smart_booking_schema`; les tables, politiques RLS, trigger de profil et données de référence sont présents. Les vérifications préalables ont trouvé zéro compte Auth, et aucun prestataire ni compte de test n’a été importé. Le Site URL est maintenant `https://smart-booking-eosin.vercel.app`, avec les redirections `https://smart-booking-eosin.vercel.app/auth/callback` et `smartbooking://auth/callback`. Le déploiement Vercel READY observé ne listait toujours pas `USER_AUTH_ENABLED`; cette variable n’a pas été configurée ni activée. Les parcours de production restent donc non validés : confirmer la configuration serveur et tester connexion, droits Bearer et réservations avec un compte autorisé avant toute annonce de disponibilité. Voir [`mobile/README.md`](./mobile/README.md) pour les variables publiques et commandes de lancement. N’exposez jamais de clé Supabase `service_role` dans le bundle mobile.

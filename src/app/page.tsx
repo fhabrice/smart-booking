@@ -5,6 +5,7 @@ import { eventTypes } from "@/lib/data"
 import { usePublicServices, useProviderSpace } from "@/lib/provider-context"
 import { ServiceCard } from "@/components/service-card"
 import { SearchBar } from "@/components/search-bar"
+import { AppDownloadCta } from "@/components/app-download-cta"
 import { ArrowDown, ArrowRight, Check, HeartHandshake, Search, Sparkles } from "lucide-react"
 import Link from "next/link"
 
@@ -68,6 +69,9 @@ export default function HomePage() {
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.5fr] lg:gap-20"><div><p className="section-kicker">Simple, du début à la fin</p><h2 className="font-editorial mt-3 text-4xl leading-tight sm:text-5xl">Moins d’organisation.<br /><span className="italic text-[#8a986f]">Plus de moments.</span></h2><p className="mt-5 max-w-sm text-sm leading-7 text-[#777970]">Toutes les étapes essentielles pour préparer votre événement, en un seul endroit.</p></div><div className="grid gap-5 sm:grid-cols-3">{[{ n: "01", title: "Imaginez", text: "Créez votre événement et indiquez les détails importants." }, { n: "02", title: "Découvrez", text: "Trouvez les prestations adaptées à vos envies et à votre ville." }, { n: "03", title: "Organisez", text: "Ajoutez vos choix à votre devis et suivez vos réservations." }].map((step) => <div key={step.n} className="border-t border-[#cccfc0] pt-5"><span className="font-editorial text-3xl text-[#a5af92]">{step.n}</span><h3 className="mt-5 font-semibold">{step.title}</h3><p className="mt-2 text-sm leading-6 text-[#777970]">{step.text}</p></div>)}</div></div>
+        <div className="mt-16">
+          <AppDownloadCta />
+        </div>
         <div className="mt-20 flex flex-col justify-between gap-6 rounded-[30px] bg-[#263c2e] p-8 text-white sm:p-10 md:flex-row md:items-center"><div className="flex items-start gap-4"><div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-[#e7c991]"><HeartHandshake className="h-6 w-6" /></div><div><p className="text-xs font-semibold uppercase tracking-[0.17em] text-[#d8c59f]">Vous êtes prestataire ?</p><h2 className="font-editorial mt-2 text-3xl">Faisons de belles choses ensemble.</h2><p className="mt-2 max-w-lg text-sm leading-6 text-white/70">Présentez vos services et rencontrez de nouveaux clients pour leurs événements.</p></div></div><Link href="/provider" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#e3bd79] px-6 py-3.5 text-sm font-bold text-[#263c2e] hover:bg-[#f0d49e]">Espace prestataire <ArrowRight className="h-4 w-4" /></Link></div>
         <div className="mt-7 flex flex-wrap justify-center gap-x-8 gap-y-2 text-xs text-[#85897a]"><span className="flex items-center gap-2"><Check className="h-4 w-4" /> Services pour toutes les occasions</span><span className="flex items-center gap-2"><Check className="h-4 w-4" /> Prix en USD et équivalent FC</span><span className="flex items-center gap-2"><Check className="h-4 w-4" /> Devis au même endroit</span></div>
       </section>
