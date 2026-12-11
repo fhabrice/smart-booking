@@ -3,11 +3,10 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { CalendarDays, Sparkles, Menu, X, Plus, Ticket, Briefcase, ShoppingBag, ShieldCheck, Smartphone, UserRound } from "lucide-react"
-import { useState } from "react"
 import { useBookings } from "@/lib/booking-context"
 import { useCart } from "@/lib/cart-context"
 import { useUserAuth } from "@/lib/user-auth-context"
-import { Button } from "./ui/button"
+import { ButtonLink } from "./ui/button"
 import { cn } from "@/lib/utils"
 
 export function Header() {
@@ -15,8 +14,6 @@ export function Header() {
   const { bookings } = useBookings()
   const { itemCount } = useCart()
   const { user } = useUserAuth()
-  const [mobileOpen, setMobileOpen] = useState(false)
-
   const activeBookings = bookings.filter((b) => b.status !== "cancelled").length
 
   const nav: Array<{
@@ -98,51 +95,52 @@ export function Header() {
             )}
           </Link>
 
-          <Link href="/events/new" className="hidden xl:block">
-            <Button size="sm" className="gap-2 bg-[#2b4232] hover:bg-[#3d5b43]">
-              <CalendarDays className="h-4 w-4" />
-              Organiser ma cérémonie
-            </Button>
-          </Link>
+          <ButtonLink href="/events/new" size="sm" className="hidden gap-2 bg-[#2b4232] hover:bg-[#3d5b43] xl:inline-flex">
+            <CalendarDays className="h-4 w-4" />
+            Organiser ma cérémonie
+          </ButtonLink>
 
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 lg:hidden dark:border-zinc-800"
-            aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
+          <details className="group relative lg:hidden">
+            <summary
+              aria-controls="mobile-navigation"
+              aria-label="Menu principal"
+              className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full border border-zinc-200 dark:border-zinc-800 [&::-webkit-details-marker]:hidden"
+            >
+              <Menu className="h-4 w-4 group-open:hidden" aria-hidden="true" />
+              <X className="hidden h-4 w-4 group-open:block" aria-hidden="true" />
+            </summary>
+            <nav
+              id="mobile-navigation"
+              aria-label="Navigation mobile"
+              className="mobile-menu-panel fixed inset-x-0 top-16 z-50 overflow-y-auto overscroll-contain border-t border-zinc-100 bg-white px-4 py-4 shadow-lg dark:border-zinc-800 dark:bg-zinc-950 sm:top-20"
+            >
+              <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:px-2 lg:px-8">
+                {nav.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}
+                    className={cn(
+                      "flex min-h-12 touch-manipulation items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium",
+                      isActive(item)
+                        ? "bg-zinc-900 text-white dark:bg-white dark:text-black"
+                        : "bg-zinc-50 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                    )}
+                  >
+                    <span className="flex items-center gap-2">
+                      <item.icon className="h-4 w-4" />
+                      {item.label}
+                    </span>
+                    {item.badge ? (
+                      <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-bold text-white">{item.badge}</span>
+                    ) : null}
+                  </Link>
+                ))}
+              </div>
+            </nav>
+          </details>
         </div>
       </div>
-
-      {mobileOpen && (
-        <div className="border-t border-zinc-100 bg-white px-4 py-4 dark:border-zinc-800 dark:bg-zinc-950 lg:hidden">
-          <nav className="flex flex-col gap-2">
-            {nav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className={cn(
-                  "flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium",
-                  isActive(item)
-                    ? "bg-zinc-900 text-white dark:bg-white dark:text-black"
-                    : "bg-zinc-50 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
-                )}
-              >
-                <span className="flex items-center gap-2">
-                  <item.icon className="h-4 w-4" />
-                  {item.label}
-                </span>
-                {item.badge ? (
-                  <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-bold text-white">{item.badge}</span>
-                ) : null}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      )}
     </header>
   )
 }

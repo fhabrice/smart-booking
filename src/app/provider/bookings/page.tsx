@@ -1,12 +1,11 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import Link from "next/link"
 import { useProviderSpace } from "@/lib/provider-context"
 import { useBookings } from "@/lib/booking-context"
 import { formatPrice, formatPriceFC, bookingReference, cn } from "@/lib/utils"
 import { BookingStatusBadge } from "@/components/booking-status-badge"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonLink } from "@/components/ui/button"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 import {
@@ -129,11 +128,9 @@ export default function ProviderBookingsPage() {
               ? "Aucun résultat pour cette recherche."
               : "Les nouvelles demandes des clients apparaîtront automatiquement dans cette liste."}
           </p>
-          <Link href="/provider/dashboard" className="mt-5 inline-flex">
-            <Button variant="outline" size="sm" className="gap-2">
-              Retour au tableau de bord
-            </Button>
-          </Link>
+          <ButtonLink href="/provider/dashboard" variant="outline" size="sm" className="mt-5 gap-2">
+            Retour au tableau de bord
+          </ButtonLink>
         </div>
       ) : (
         <div className="mt-6 grid gap-4">

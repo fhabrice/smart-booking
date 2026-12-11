@@ -6,7 +6,7 @@ import { useBookings } from "@/lib/booking-context"
 import { categoryName, checklistFor, eventTypeOf } from "@/lib/data"
 import { useMergedServices } from "@/lib/provider-context"
 import { ServiceCard } from "@/components/service-card"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonLink } from "@/components/ui/button"
 import { formatPrice, formatPriceFC, cn, bookingReference } from "@/lib/utils"
 import {
   ArrowLeft,
@@ -43,11 +43,9 @@ export default function EventPage() {
         <div className="text-5xl">🎪</div>
         <h1 className="mt-4 text-2xl font-bold">Cérémonie introuvable</h1>
         <p className="mt-2 text-sm text-zinc-500">Créez votre cérémonie pour accéder à votre tableau de bord.</p>
-        <Link href="/events/new" className="mt-6 inline-flex">
-          <Button className="gap-2 bg-gradient-to-r from-amber-500 to-red-500">
-            <Plus className="h-4 w-4" /> Créer une cérémonie
-          </Button>
-        </Link>
+        <ButtonLink href="/events/new" className="mt-6 gap-2 bg-gradient-to-r from-amber-500 to-red-500">
+          <Plus className="h-4 w-4" /> Créer une cérémonie
+        </ButtonLink>
       </div>
     )
   }

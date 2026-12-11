@@ -21,7 +21,7 @@ import {
   Send,
 } from "lucide-react"
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonLink } from "@/components/ui/button"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 import { categoryName } from "@/lib/data"
@@ -76,17 +76,13 @@ export default function BookingsPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {events.length > 0 && (
-              <Link href={`/events/${events[0].id}`}>
-                <Button variant="outline" className="gap-2">
-                  <PartyPopper className="h-4 w-4" /> Ma cérémonie
-                </Button>
-              </Link>
+              <ButtonLink href={`/events/${events[0].id}`} variant="outline" className="gap-2">
+                <PartyPopper className="h-4 w-4" /> Ma cérémonie
+              </ButtonLink>
             )}
-            <Link href="/">
-              <Button className="gap-2 bg-gradient-to-r from-amber-500 to-red-500">
-                <Search className="h-4 w-4" /> Nouvelle réservation
-              </Button>
-            </Link>
+            <ButtonLink href="/" className="gap-2 bg-gradient-to-r from-amber-500 to-red-500">
+              <Search className="h-4 w-4" /> Nouvelle réservation
+            </ButtonLink>
           </div>
         </div>
 
@@ -126,16 +122,12 @@ export default function BookingsPage() {
               Créez votre cérémonie ou envoyez une demande de réservation. L&apos;acompte reste non payé tant qu&apos;il n&apos;a pas été vérifié.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Link href="/events/new" className="inline-flex">
-                <Button className="gap-2 bg-gradient-to-r from-amber-500 to-red-500">
-                  <PartyPopper className="h-4 w-4" /> Organiser une cérémonie <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/" className="inline-flex">
-                <Button variant="outline" className="gap-2">
-                  <Sparkles className="h-4 w-4" /> Voir les prestataires
-                </Button>
-              </Link>
+              <ButtonLink href="/events/new" className="gap-2 bg-gradient-to-r from-amber-500 to-red-500">
+                <PartyPopper className="h-4 w-4" /> Organiser une cérémonie <ArrowRight className="h-4 w-4" />
+              </ButtonLink>
+              <ButtonLink href="/" variant="outline" className="gap-2">
+                <Sparkles className="h-4 w-4" /> Voir les prestataires
+              </ButtonLink>
             </div>
           </div>
         ) : (
@@ -246,11 +238,9 @@ export default function BookingsPage() {
                         </Button>
 
                         {event && (
-                          <Link href={`/events/${event.id}`}>
-                            <Button variant="outline" size="sm" className="h-8 gap-1 text-xs">
-                              <PartyPopper className="h-3 w-3" /> Cérémonie
-                            </Button>
-                          </Link>
+                          <ButtonLink href={`/events/${event.id}`} variant="outline" size="sm" className="h-8 gap-1 text-xs">
+                            <PartyPopper className="h-3 w-3" /> Cérémonie
+                          </ButtonLink>
                         )}
                         <Button
                           variant="ghost"

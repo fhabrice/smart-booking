@@ -6,7 +6,7 @@ import { useBookings } from "@/lib/booking-context"
 import { useMessages } from "@/lib/messages-context"
 import { formatPrice, formatPriceFC } from "@/lib/utils"
 import { PLATFORM_COMMISSION_RATE } from "@/lib/commission"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonLink } from "@/components/ui/button"
 import {
   Users,
   Store,
@@ -75,25 +75,20 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/payouts">
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
-            >
-              <Smartphone className="h-4 w-4 text-emerald-600" /> Retraits Mobile Money ({pendingPayouts.length})
-            </Button>
-          </Link>
-          <Link href="/admin/services">
-            <Button size="sm" className="gap-2 bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-600 hover:to-red-600">
-              <Store className="h-4 w-4" /> Modérer les prestations ({pendingServices.length})
-            </Button>
-          </Link>
-          <Link href="/admin/providers">
-            <Button variant="outline" size="sm" className="gap-2">
-              <Users className="h-4 w-4" /> Prestataires ({pendingAccounts.length})
-            </Button>
-          </Link>
+          <ButtonLink
+            href="/admin/payouts"
+            size="sm"
+            variant="outline"
+            className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+          >
+            <Smartphone className="h-4 w-4 text-emerald-600" /> Retraits Mobile Money ({pendingPayouts.length})
+          </ButtonLink>
+          <ButtonLink href="/admin/services" size="sm" className="gap-2 bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-600 hover:to-red-600">
+            <Store className="h-4 w-4" /> Modérer les prestations ({pendingServices.length})
+          </ButtonLink>
+          <ButtonLink href="/admin/providers" variant="outline" size="sm" className="gap-2">
+            <Users className="h-4 w-4" /> Prestataires ({pendingAccounts.length})
+          </ButtonLink>
         </div>
       </div>
 
@@ -379,11 +374,9 @@ export default function AdminDashboardPage() {
                   <div className="font-bold text-xs truncate">{t.providerName}</div>
                   <div className="text-xs text-zinc-500 truncate">{t.lastMessage.content}</div>
                 </div>
-                <Link href="/admin/messages">
-                  <Button size="sm" variant="outline" className="text-xs">
-                    Répondre
-                  </Button>
-                </Link>
+                <ButtonLink href="/admin/messages" size="sm" variant="outline" className="text-xs">
+                  Répondre
+                </ButtonLink>
               </div>
             ))}
           </div>

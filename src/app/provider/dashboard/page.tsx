@@ -6,7 +6,7 @@ import { useProviderSpace, useProviderServices } from "@/lib/provider-context"
 import { useBookings } from "@/lib/booking-context"
 import { formatPrice, formatPriceFC } from "@/lib/utils"
 import { BookingStatusBadge } from "@/components/booking-status-badge"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonLink } from "@/components/ui/button"
 import { categoryName } from "@/lib/data"
 import { addDays, format, isAfter, startOfDay, subMonths } from "date-fns"
 import { fr } from "date-fns/locale"
@@ -82,16 +82,12 @@ export default function ProviderDashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/provider/services">
-            <Button variant="outline" size="sm" className="gap-2">
-              <Store className="h-4 w-4" /> Gérer mes prestations
-            </Button>
-          </Link>
-          <Link href="/provider/bookings">
-            <Button size="sm" className="gap-2 bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-600 hover:to-red-600">
-              <CalendarClock className="h-4 w-4" /> Voir les réservations
-            </Button>
-          </Link>
+          <ButtonLink href="/provider/services" variant="outline" size="sm" className="gap-2">
+            <Store className="h-4 w-4" /> Gérer mes prestations
+          </ButtonLink>
+          <ButtonLink href="/provider/bookings" size="sm" className="gap-2 bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-600 hover:to-red-600">
+            <CalendarClock className="h-4 w-4" /> Voir les réservations
+          </ButtonLink>
         </div>
       </div>
 
@@ -210,16 +206,12 @@ export default function ProviderDashboardPage() {
             Partagez votre vitrine pour attirer vos premiers clients !
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/provider/services">
-              <Button className="gap-2 bg-gradient-to-r from-amber-500 to-red-500">
-                <Sparkles className="h-4 w-4" /> Publier une prestation
-              </Button>
-            </Link>
-            <Link href="/">
-              <Button variant="outline" className="gap-2">
-                Voir ma vitrine publique
-              </Button>
-            </Link>
+            <ButtonLink href="/provider/services" className="gap-2 bg-gradient-to-r from-amber-500 to-red-500">
+              <Sparkles className="h-4 w-4" /> Publier une prestation
+            </ButtonLink>
+            <ButtonLink href="/" variant="outline" className="gap-2">
+              Voir ma vitrine publique
+            </ButtonLink>
           </div>
         </div>
       ) : (
