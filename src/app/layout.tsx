@@ -23,7 +23,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" className="h-full antialiased">
-      <body className="min-h-full flex flex-col bg-[#fcfcf9] dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans">
+      <body className="min-h-full w-full min-w-0 flex flex-col bg-[#fcfcf9] dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans">
         <AdminProvider>
           <UserAuthProvider>
             <ProviderSpaceProvider>
@@ -35,8 +35,8 @@ export default function RootLayout({
                     <footer className="border-t border-zinc-100 bg-white dark:border-zinc-800 dark:bg-zinc-900">
                       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                         <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-                          <div className="flex items-center gap-2">
-                            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 via-red-500 to-blue-600 text-xs text-white">
+                          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 md:justify-start">
+                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 via-red-500 to-blue-600 text-xs text-white">
                               ✦
                             </div>
                             <span className="text-sm font-semibold">Smart Booking RDC</span>
