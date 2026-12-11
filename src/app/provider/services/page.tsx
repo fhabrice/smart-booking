@@ -1,12 +1,11 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import Link from "next/link"
 import { useProviderSpace, useProviderServices } from "@/lib/provider-context"
 import { useBookings } from "@/lib/booking-context"
 import { categories, cities, categoryName } from "@/lib/data"
 import { formatPrice, formatPriceFC, cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonLink } from "@/components/ui/button"
 import {
   Plus,
   Pencil,
@@ -167,11 +166,9 @@ export default function ProviderServicesPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Link href="/admin/services">
-            <Button variant="outline" size="sm" className="gap-1.5 text-xs text-zinc-600 dark:text-zinc-300">
-              <ShieldCheck className="h-4 w-4 text-amber-600" /> Modération Admin
-            </Button>
-          </Link>
+          <ButtonLink href="/admin/services" variant="outline" size="sm" className="gap-1.5 text-xs text-zinc-600 dark:text-zinc-300">
+            <ShieldCheck className="h-4 w-4 text-amber-600" /> Modération Admin
+          </ButtonLink>
           <Button
             onClick={() => setShowForm(!showForm)}
             size="sm"
@@ -490,11 +487,9 @@ export default function ProviderServicesPage() {
                       </Button>
 
                       {isApproved && (
-                        <Link href={`/services/${service.id}`}>
-                          <Button size="sm" variant="ghost" className="h-8 gap-1 text-xs">
-                            <Eye className="h-3 w-3" /> Voir sur vitrine
-                          </Button>
-                        </Link>
+                        <ButtonLink href={`/services/${service.id}`} size="sm" variant="ghost" className="h-8 gap-1 text-xs">
+                          <Eye className="h-3 w-3" /> Voir sur vitrine
+                        </ButtonLink>
                       )}
 
                       {service.custom && (

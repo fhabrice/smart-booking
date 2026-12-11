@@ -27,7 +27,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { BookingWidget } from "@/components/booking-widget"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonLink } from "@/components/ui/button"
 import { Suspense, useState } from "react"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
@@ -137,11 +137,9 @@ function ServicePageContent() {
               {inCart ? "Déjà dans mon panier / devis" : "Ajouter au devis"}
             </Button>
             {inCart && (
-              <Link href="/cart">
-                <Button size="sm" className="gap-2 bg-gradient-to-r from-amber-500 to-red-500">
-                  Voir mon panier & Devis →
-                </Button>
-              </Link>
+              <ButtonLink href="/cart" size="sm" className="gap-2 bg-gradient-to-r from-amber-500 to-red-500">
+                Voir mon panier & Devis →
+              </ButtonLink>
             )}
           </div>
         </div>

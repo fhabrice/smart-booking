@@ -13,68 +13,69 @@ export function ServiceCard({ service, featured }: { service: Service; featured?
   const { isInCart, addItem } = useCart()
   const inCart = isInCart(service.id)
 
-  const handleAddToCart = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
+  const handleAddToCart = () => {
     addItem(service)
   }
 
   return (
-    <Link
-      href={`/services/${service.id}`}
+    <article
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-[24px] border border-zinc-200 bg-white transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-zinc-200/50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:shadow-black/20",
+        "group relative flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-zinc-200 bg-white transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-zinc-200/50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:shadow-black/20",
         featured ? "md:flex-row" : ""
       )}
     >
-      <div className={cn("relative overflow-hidden", featured ? "aspect-[4/3] w-full md:aspect-auto md:w-[52%]" : "aspect-[4/3] w-full")}>
-        <img
-          src={service.image}
-          alt={service.name}
-          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+      <div className={cn("relative min-w-0 overflow-hidden", featured ? "aspect-[4/3] w-full md:aspect-auto md:w-[52%]" : "aspect-[4/3] w-full")}>
+        <Link
+          href={`/services/${service.id}`}
+          aria-label={`Voir la prestation ${service.name}`}
+          className="absolute inset-0 z-0 block"
+        >
+          <img
+            src={service.image}
+            alt={service.name}
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
 
-        <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-          {service.popular && (
-            <div className="rounded-full bg-gradient-to-r from-amber-500 to-red-500 px-3 py-1 text-xs font-semibold text-white shadow-sm">
-              🔥 Populaire
+          <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">
+            {service.popular && (
+              <div className="rounded-full bg-gradient-to-r from-amber-500 to-red-500 px-3 py-1 text-xs font-semibold text-white shadow-sm">
+                🔥 Populaire
+              </div>
+            )}
+            {service.instant && (
+              <div className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur dark:bg-zinc-800/90">
+                ⚡ Instantané
+              </div>
+            )}
+          </div>
+
+          <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between">
+            <div className="flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur dark:bg-zinc-800/90">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+              <span className="font-semibold">{service.rating}</span>
+              <span className="text-zinc-500">({service.reviews})</span>
             </div>
-          )}
-          {service.instant && (
-            <div className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur dark:bg-zinc-800/90">
-              ⚡ Instantané
+            <div className="hidden items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur md:flex">
+              <MapPin className="h-3 w-3" /> {service.city}
             </div>
-          )}
-        </div>
+          </div>
+        </Link>
 
         <button
-          onClick={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
-            setLiked(!liked)
-          }}
-          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur transition-all hover:bg-white dark:bg-zinc-800/90 dark:hover:bg-zinc-800"
-          aria-label="Favori"
+          type="button"
+          onClick={() => setLiked((value) => !value)}
+          className="absolute right-3 top-3 z-10 flex h-11 w-11 touch-manipulation items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur transition-all hover:bg-white sm:h-8 sm:w-8 dark:bg-zinc-800/90 dark:hover:bg-zinc-800"
+          aria-label={liked ? "Retirer des favoris" : "Ajouter aux favoris"}
+          aria-pressed={liked}
         >
           <Heart className={cn("h-4 w-4 transition-colors", liked ? "fill-red-500 text-red-500" : "text-zinc-600")} />
         </button>
-
-        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
-          <div className="flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur dark:bg-zinc-800/90">
-            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-            <span className="font-semibold">{service.rating}</span>
-            <span className="text-zinc-500">({service.reviews})</span>
-          </div>
-          <div className="hidden items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur md:flex">
-            <MapPin className="h-3 w-3" /> {service.city}
-          </div>
-        </div>
       </div>
 
-      <div className={cn("flex flex-1 flex-col p-4", featured ? "md:w-[48%] md:p-6" : "")}>
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+      <div className={cn("flex min-w-0 flex-1 flex-col p-4", featured ? "md:w-[48%] md:p-6" : "")}>
+        <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
               {categoryName(service.category)}
             </span>
@@ -86,13 +87,16 @@ export function ServiceCard({ service, featured }: { service: Service; featured?
           </div>
 
           <button
+            type="button"
             onClick={handleAddToCart}
             className={cn(
-              "flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all",
+              "flex min-h-11 touch-manipulation items-center gap-1 rounded-full px-3 py-2 text-[11px] font-semibold transition-all sm:min-h-0 sm:px-2.5 sm:py-1",
               inCart
                 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                 : "bg-zinc-100 text-zinc-700 hover:bg-amber-100 hover:text-amber-800 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-amber-900/40 dark:hover:text-amber-300"
             )}
+            aria-label={inCart ? "Cette prestation est déjà dans votre devis" : "Ajouter cette prestation à votre devis"}
+            aria-pressed={inCart}
             title={inCart ? "Déjà dans votre devis" : "Ajouter à votre panier / devis"}
           >
             {inCart ? (
@@ -107,7 +111,11 @@ export function ServiceCard({ service, featured }: { service: Service; featured?
           </button>
         </div>
 
-        <h3 className="line-clamp-2 text-[15px] font-semibold leading-tight tracking-tight md:text-base">{service.name}</h3>
+        <h3 className="line-clamp-2 text-[15px] font-semibold leading-tight tracking-tight md:text-base">
+          <Link href={`/services/${service.id}`} className="rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">
+            {service.name}
+          </Link>
+        </h3>
         <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">{service.description}</p>
 
         <div className="mt-3 flex min-w-0 items-start gap-2 text-xs text-zinc-500 dark:text-zinc-400">
@@ -122,9 +130,9 @@ export function ServiceCard({ service, featured }: { service: Service; featured?
           </div>
         </div>
 
-        <div className="mt-auto flex items-end justify-between pt-4">
-          <div>
-            <div className="flex items-baseline gap-1">
+        <div className="mt-auto flex min-w-0 items-end justify-between gap-2 pt-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-1">
               <span className="text-lg font-bold tracking-tight">{formatPrice(service.price)}</span>
               <span className="text-xs font-medium text-zinc-500">{service.priceUnit}</span>
             </div>
@@ -132,14 +140,18 @@ export function ServiceCard({ service, featured }: { service: Service; featured?
               ≈ {formatPriceFC(service.price)}
             </div>
             <div className="mt-1 flex items-center gap-1 text-[11px] text-zinc-500">
-              <Clock className="h-3 w-3" /> Réservation sur demande
+              <Clock className="h-3 w-3 shrink-0" /> Réservation sur demande
             </div>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-900 text-white transition-colors group-hover:bg-black dark:bg-white dark:text-black">
-            <span className="text-lg leading-none">→</span>
-          </div>
+          <Link
+            href={`/services/${service.id}`}
+            aria-label={`Voir la prestation ${service.name}`}
+            className="flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full bg-zinc-900 text-white transition-colors group-hover:bg-black dark:bg-white dark:text-black sm:h-9 sm:w-9"
+          >
+            <span aria-hidden="true" className="text-lg leading-none">→</span>
+          </Link>
         </div>
       </div>
-    </Link>
+    </article>
   )
 }

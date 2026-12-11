@@ -7,7 +7,7 @@ import { useUserAuth } from "@/lib/user-auth-context"
 import type { QuoteData } from "@/lib/types"
 import { formatPrice, formatPriceFC } from "@/lib/utils"
 import { categoryName, paymentMethods } from "@/lib/data"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonLink } from "@/components/ui/button"
 import {
   ShoppingBag,
   Trash2,
@@ -146,16 +146,12 @@ export default function CartPage() {
             Votre pack de <strong>{itemCount || "plusieurs"} prestations</strong> est en attente. L&apos;acompte affiché est un montant demandé, pas un paiement reçu. N&apos;envoyez pas d&apos;argent sur des coordonnées non validées ; la réservation ne sera confirmée qu&apos;après vérification manuelle.
           </p>
           <div className="mt-6 flex flex-col gap-2">
-            <Link href="/bookings">
-              <Button className="w-full bg-gradient-to-r from-amber-500 to-red-500">
-                Consulter mes réservations
-              </Button>
-            </Link>
-            <Link href="/">
-              <Button variant="outline" className="w-full">
-                Retour à l&apos;accueil
-              </Button>
-            </Link>
+            <ButtonLink href="/bookings" className="w-full bg-gradient-to-r from-amber-500 to-red-500">
+              Consulter mes réservations
+            </ButtonLink>
+            <ButtonLink href="/" variant="outline" className="w-full">
+              Retour à l&apos;accueil
+            </ButtonLink>
           </div>
         </div>
       </div>
@@ -202,11 +198,9 @@ export default function CartPage() {
               Sélectionnez les services dont vous avez besoin pour votre mariage, dot ou fête (salle, traiteur, photographe, décoration, sonorisation) pour obtenir un devis global chiffré.
             </p>
             <div className="mt-6">
-              <Link href="/">
-                <Button className="gap-2 bg-gradient-to-r from-amber-500 to-red-500">
-                  <Sparkles className="h-4 w-4" /> Parcourir les prestataires
-                </Button>
-              </Link>
+              <ButtonLink href="/" className="gap-2 bg-gradient-to-r from-amber-500 to-red-500">
+                <Sparkles className="h-4 w-4" /> Parcourir les prestataires
+              </ButtonLink>
             </div>
           </div>
         ) : (
