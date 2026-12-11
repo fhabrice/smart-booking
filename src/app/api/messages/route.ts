@@ -8,6 +8,7 @@ import type { ChatMessage } from "@/lib/types"
 export const dynamic = "force-dynamic"
 
 export async function GET(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   const actor = await getRequestActor(request)
   if (!actor) return NextResponse.json({ ok: false, error: "Connexion requise." }, { status: 401 })

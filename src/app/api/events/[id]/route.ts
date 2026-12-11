@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { isAdminRequest } from "@/lib/server/admin-auth"
 import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
 import { getRequestActor } from "@/lib/server/authorization"
 import { dbGetEvent, DbError } from "@/lib/server/db"

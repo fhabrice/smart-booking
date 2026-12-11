@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { isAdminRequest } from "@/lib/server/admin-auth"
 import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
 import { getRequestActor, hasSameOrigin } from "@/lib/server/authorization"
 import { dbCreateEvent, dbListEvents, DbError } from "@/lib/server/db"
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic"
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 export async function GET(request: NextRequest) {
+  if (!isAdminRequest(request)) return NextResponse.json({ ok: false, error: "Accès temporairement réservé à l’administrateur : authentification en cours de mise en place." }, { status: 401 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   const actor = await getRequestActor(request)
   if (!actor) return NextResponse.json({ ok: false, error: "Connexion requise pour consulter les cérémonies." }, { status: 401 })
