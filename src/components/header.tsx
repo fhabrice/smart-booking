@@ -2,10 +2,11 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { CalendarDays, Sparkles, Menu, X, Plus, Ticket, Briefcase, ShoppingBag, ShieldCheck } from "lucide-react"
+import { CalendarDays, Sparkles, Menu, X, Plus, Ticket, Briefcase, ShoppingBag, ShieldCheck, UserRound } from "lucide-react"
 import { useState } from "react"
 import { useBookings } from "@/lib/booking-context"
 import { useCart } from "@/lib/cart-context"
+import { useUserAuth } from "@/lib/user-auth-context"
 import { Button } from "./ui/button"
 import { cn } from "@/lib/utils"
 
@@ -13,6 +14,7 @@ export function Header() {
   const pathname = usePathname()
   const { bookings } = useBookings()
   const { itemCount } = useCart()
+  const { user } = useUserAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const activeBookings = bookings.filter((b) => b.status !== "cancelled").length
@@ -29,6 +31,7 @@ export function Header() {
     { href: "/events/new", label: "Créer une cérémonie", icon: Plus },
     { href: "/bookings", label: "Mes réservations", icon: Ticket, badge: activeBookings || undefined },
     { href: "/provider", label: "Espace prestataires", icon: Briefcase, matchPrefix: true },
+    { href: "/compte", label: user ? "Mon compte" : "Connexion", icon: UserRound, matchPrefix: true },
     { href: "/admin", label: "Admin", icon: ShieldCheck, matchPrefix: true },
   ]
 
@@ -78,6 +81,11 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-2">
+          <Link href="/compte" className="hidden h-9 items-center gap-1.5 rounded-full border border-zinc-200 px-3 text-xs font-semibold hover:border-amber-400 dark:border-zinc-800 dark:hover:border-amber-500 sm:flex">
+            <UserRound className="h-4 w-4" />
+            <span>{user ? "Mon compte" : "Connexion"}</span>
+          </Link>
+
           {/* Bouton Panier Rapide */}
           <Link href="/cart" className="relative flex h-9 items-center gap-1.5 rounded-full border border-zinc-200 px-3 text-xs font-semibold hover:border-amber-400 dark:border-zinc-800 dark:hover:border-amber-500">
             <ShoppingBag className="h-4 w-4 text-amber-600 dark:text-amber-400" />

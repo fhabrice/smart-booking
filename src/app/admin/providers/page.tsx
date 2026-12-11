@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useProviderSpace } from "@/lib/provider-context"
 import { ProviderAccount, ProviderStatus } from "@/lib/types"
-import { cities, categories } from "@/lib/data"
+import { cities } from "@/lib/data"
 import { Button } from "@/components/ui/button"
 import {
   Users,
@@ -19,8 +19,7 @@ import {
 } from "lucide-react"
 
 export default function AdminProvidersPage() {
-  const { accounts, updateAccountStatus, updateAccount, deleteAccount, registerProvider } =
-    useProviderSpace()
+  const { accounts, updateAccountStatus, updateAccount, deleteAccount } = useProviderSpace()
 
   const [search, setSearch] = useState("")
   const [filter, setFilter] = useState<"all" | ProviderStatus>("all")
@@ -34,14 +33,8 @@ export default function AdminProvidersPage() {
   const [editRating, setEditRating] = useState("4.9")
   const [editVerified, setEditVerified] = useState(true)
 
-  // Modal création manuelle
+  // Le prestataire doit créer son propre compte Auth avant d'être modéré.
   const [showAddModal, setShowAddModal] = useState(false)
-  const [newName, setNewName] = useState("")
-  const [newContact, setNewContact] = useState("")
-  const [newPhone, setNewPhone] = useState("+243 ")
-  const [newCity, setNewCity] = useState("Kinshasa")
-  const [newLocation, setNewLocation] = useState("")
-  const [newCategory, setNewCategory] = useState("salles")
 
   const filtered = accounts
     .filter((a) => filter === "all" || a.status === filter)
@@ -80,30 +73,7 @@ export default function AdminProvidersPage() {
     setEditingProvider(null)
   }
 
-  const handleCreateNew = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!newName.trim()) return
-
-    registerProvider({
-      name: newName.trim(),
-      contactPerson: newContact.trim() || "Responsable",
-      phone: newPhone.trim() || "+243 800 000 000",
-      whatsapp: newPhone.trim() || "+243 800 000 000",
-      email: `${newName.toLowerCase().replace(/\s+/g, "")}@example.cd`,
-      city: newCity,
-      location: newLocation.trim() || "Centre-ville",
-      category: newCategory,
-      experience: "Prestataire vérifié",
-      bio: `Prestataire professionnel ${newCategory} à ${newCity}.`,
-      status: "approved",
-      verified: true,
-    })
-
-    setShowAddModal(false)
-    setNewName("")
-    setNewContact("")
-    setNewLocation("")
-  }
+  const handleCreateNew = () => setShowAddModal(false)
 
   return (
     <div className="space-y-6">
@@ -123,7 +93,7 @@ export default function AdminProvidersPage() {
           onClick={() => setShowAddModal(true)}
           className="gap-2 bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-600 hover:to-red-600 text-xs font-bold"
         >
-          <Plus className="h-4 w-4" /> Ajouter un prestataire
+          <Plus className="h-4 w-4" /> Procédure d&apos;inscription
         </Button>
       </div>
 
@@ -380,86 +350,17 @@ export default function AdminProvidersPage() {
         </div>
       )}
 
-      {/* MODAL AJOUT MANUEL */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="max-w-md w-full rounded-[28px] border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
-            <h3 className="text-base font-bold mb-4">Créer un nouveau prestataire</h3>
-
-            <form onSubmit={handleCreateNew} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-semibold mb-1">Nom de l&apos;établissement *</label>
-                <input
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Ex : Kivu Palace Events"
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 font-medium dark:border-zinc-700 dark:bg-zinc-800"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-1">Nom du contact *</label>
-                <input
-                  value={newContact}
-                  onChange={(e) => setNewContact(e.target.value)}
-                  placeholder="Ex : Joseph Kasongo"
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 font-medium dark:border-zinc-700 dark:bg-zinc-800"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold mb-1">Ville</label>
-                  <select
-                    value={newCity}
-                    onChange={(e) => setNewCity(e.target.value)}
-                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 font-medium dark:border-zinc-700 dark:bg-zinc-800"
-                  >
-                    {cities.map((c) => (
-                      <option key={c.id} value={c.name}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold mb-1">Catégorie</label>
-                  <select
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value)}
-                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 font-medium dark:border-zinc-700 dark:bg-zinc-800"
-                  >
-                    {categories.filter((c) => c.id !== "all").map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-1">Téléphone</label>
-                <input
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="+243 8xx xxx xxx"
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 font-medium dark:border-zinc-700 dark:bg-zinc-800"
-                />
-              </div>
-
-              <div className="mt-6 flex justify-end gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setShowAddModal(false)}>
-                  Annuler
-                </Button>
-                <Button type="submit" size="sm" className="bg-gradient-to-r from-amber-500 to-red-500">
-                  Créer le prestataire
-                </Button>
-              </div>
-            </form>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div role="dialog" aria-modal="true" aria-labelledby="provider-registration-title" className="max-w-md w-full rounded-[28px] border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+            <h3 id="provider-registration-title" className="text-base font-bold">Inscription sécurisée d&apos;un prestataire</h3>
+            <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+              Pour garantir que chaque établissement est rattaché à son propriétaire, le prestataire crée lui-même son compte Auth et son profil. Sa demande apparaîtra ensuite ici pour validation.
+            </p>
+            <div className="mt-6 flex justify-end gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+              <Button type="button" variant="ghost" size="sm" onClick={handleCreateNew}>Fermer</Button>
+              <a href="/provider" className="inline-flex items-center rounded-md bg-gradient-to-r from-amber-500 to-red-500 px-3 py-2 text-xs font-semibold text-white">Ouvrir l&apos;inscription prestataire</a>
+            </div>
           </div>
         </div>
       )}

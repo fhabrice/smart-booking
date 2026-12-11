@@ -15,7 +15,6 @@ import {
   Hourglass,
   CalendarClock,
   Wallet,
-  Check,
   X,
   ArrowRight,
   Store,
@@ -100,7 +99,7 @@ export default function ProviderDashboardPage() {
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-3xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-zinc-500">Volume d&apos;affaires</span>
+            <span className="text-xs font-medium text-zinc-500">Montant des demandes non annulées</span>
             <TrendingUp className="h-4 w-4 text-zinc-400" />
           </div>
           <div className="mt-2 text-2xl font-bold">{formatPrice(volume)}</div>
@@ -108,15 +107,15 @@ export default function ProviderDashboardPage() {
         </div>
         <div className="rounded-3xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-zinc-500">Acomptes reçus</span>
+            <span className="text-xs font-medium text-zinc-500">Acomptes vérifiés manuellement</span>
             <Wallet className="h-4 w-4 text-emerald-500" />
           </div>
           <div className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">{formatPrice(deposits)}</div>
-          <div className="text-[11px] font-medium text-zinc-500">via Mobile Money</div>
+            <div className="text-[11px] font-medium text-zinc-500">validation administrative</div>
         </div>
         <div className="rounded-3xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-zinc-500">Solde à encaisser</span>
+            <span className="text-xs font-medium text-zinc-500">Solde estimatif sur place</span>
             <Banknote className="h-4 w-4 text-amber-500" />
           </div>
           <div className="mt-2 text-2xl font-bold">{formatPrice(onSite)}</div>
@@ -207,8 +206,8 @@ export default function ProviderDashboardPage() {
           <h3 className="mt-6 text-lg font-semibold">Aucune réservation pour l&apos;instant</h3>
           <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500">
             Dès qu&apos;un client réserve l&apos;une de vos prestations sur la vitrine publique, sa demande
-            apparaît ici en temps réel — avec ses coordonnées et l&apos;acompte à encaisser.
-            Partagez vos affiches pour attirer vos premiers clients !
+            apparaît ici en temps réel avec ses coordonnées et le montant d&apos;acompte demandé. Toute confirmation dépend d&apos;une vérification manuelle du paiement.
+            Partagez votre vitrine pour attirer vos premiers clients !
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link href="/provider/services">
@@ -258,16 +257,10 @@ export default function ProviderDashboardPage() {
                       </div>
                       <div className="text-right">
                         <div className="font-bold">{formatPrice(b.price)}</div>
-                        <div className="text-[10px] text-zinc-500">acompte {formatPrice(b.deposit)}</div>
+                        <div className="text-[10px] text-zinc-500">acompte demandé {formatPrice(b.depositDue || Math.round(b.price * 0.5))}</div>
                       </div>
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          className="h-8 gap-1 bg-emerald-600 text-xs hover:bg-emerald-700"
-                          onClick={() => updateBookingStatus(b.id, "confirmed")}
-                        >
-                          <Check className="h-3 w-3" /> Confirmer
-                        </Button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs text-amber-700 dark:text-amber-300">En attente de vérification du paiement</span>
                         <Button
                           size="sm"
                           variant="ghost"
@@ -283,11 +276,11 @@ export default function ProviderDashboardPage() {
               </section>
             )}
 
-            {/* Revenus 6 mois */}
+              {/* Activité sur 6 mois */}
             <section className="rounded-[24px] border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 font-semibold">
-                  <TrendingUp className="h-4 w-4 text-zinc-400" /> Revenus des 6 derniers mois
+                  <TrendingUp className="h-4 w-4 text-zinc-400" /> Volume de demandes sur 6 mois
                 </h2>
                 <span className="text-xs text-zinc-500">hors annulations</span>
               </div>

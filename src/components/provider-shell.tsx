@@ -65,8 +65,8 @@ export function ProviderShell({ children }: { children: React.ReactNode }) {
   const isPendingApproval = currentAccount?.status === "pending"
   const isSuspended = currentAccount?.status === "suspended"
 
-  const handleLogout = () => {
-    logout()
+  const handleLogout = async () => {
+    await logout()
     router.push("/provider")
   }
 

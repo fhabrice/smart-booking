@@ -311,7 +311,7 @@ export default function EventPage() {
                     <div className="flex shrink-0 items-center gap-3">
                       <div className="text-right">
                         <div className="text-sm font-bold">{formatPrice(b.price)}</div>
-                        <div className="text-[10px] text-amber-700 dark:text-amber-400">acompte {formatPrice(b.deposit)} payé</div>
+                        <div className="text-[10px] text-amber-700 dark:text-amber-400">{b.paymentVerified ? `acompte vérifié ${formatPrice(b.deposit)}` : `acompte demandé ${formatPrice(b.depositDue || Math.round(b.price * 0.5))} — non payé`}</div>
                       </div>
                       <button
                         onClick={() => cancelBooking(b.id)}

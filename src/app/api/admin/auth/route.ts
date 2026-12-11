@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { hasSameOrigin } from "@/lib/server/authorization"
 import {
   ADMIN_COOKIE_MAX_AGE,
   ADMIN_COOKIE_NAME,
@@ -29,6 +30,9 @@ export async function GET(request: NextRequest) {
 
 /** POST — connexion ({ action: "login", code }) ou déconnexion ({ action: "logout" }). */
 export async function POST(request: NextRequest) {
+  if (!hasSameOrigin(request)) {
+    return NextResponse.json({ ok: false, authenticated: false, error: "Origine non autorisée." }, { status: 403 })
+  }
   let body: { action?: string; code?: string } = {}
   try {
     body = await request.json()

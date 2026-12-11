@@ -1,6 +1,6 @@
 "use client"
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 import {
   PayoutRequest,
   ProviderAccount,
@@ -10,6 +10,7 @@ import {
 } from "./types"
 import { api } from "./api"
 import { useAdmin } from "./admin-context"
+import { useUserAuth } from "./user-auth-context"
 
 /**
  * Espace prestataire — Smart Booking RDC 🇨🇩
@@ -18,16 +19,14 @@ import { useAdmin } from "./admin-context"
  * routes /api/* (clé service_role conservée côté serveur).
  *
  *   • Aucune donnée de démo, aucun compte pré-chargé, aucune persistance
- *     métier en localStorage — seul le NOM du prestataire connecté est gardé
- *     sur l'appareil (simple session de confort).
+ *     métier en localStorage. Une session basée sur un simple nom ne donne
+ *     jamais de droits serveur ; les droits prestataire sont en cours de refonte.
  *   • `services` contient le catalogue public approuvé, enrichi des
  *     prestations du prestataire connecté (tous statuts) — ou de TOUTES les
  *     prestations quand l'administrateur est connecté.
  *   • Chaque action est enregistrée en base AVANT mise à jour de l'état
  *     local ; en cas d'erreur, une exception est levée (à afficher dans l'UI).
  */
-
-const SESSION_KEY = "sb-rdc-provider-session"
 
 export type ServicePatchInput = Partial<{
   name: string
@@ -57,12 +56,11 @@ type ProviderSpaceContextType = {
   dataError: string | null
   session: string | null
   currentAccount: ProviderAccount | null
-  login: (providerName: string) => void
-  logout: () => void
+  logout: () => Promise<void>
   accounts: ProviderAccount[]
   registerProvider: (
-    data: Omit<ProviderAccount, "id" | "registeredAt" | "rating" | "reviewsCount" | "avatar">
-  ) => Promise<ProviderAccount>
+    data: Omit<ProviderAccount, "id" | "registeredAt" | "rating" | "reviewsCount" | "avatar"> & { password: string }
+  ) => Promise<{ account: ProviderAccount | null; needsConfirmation: boolean }>
   updateAccountStatus: (providerName: string, status: ProviderStatus, adminNotes?: string) => Promise<void>
   updateAccount: (providerName: string, patch: Partial<ProviderAccount>) => Promise<void>
   deleteAccount: (providerName: string) => Promise<void>
@@ -96,35 +94,21 @@ const ProviderSpaceContext = createContext<ProviderSpaceContextType | undefined>
 
 export function ProviderSpaceProvider({ children }: { children: React.ReactNode }) {
   const { isAdmin } = useAdmin()
-  const [session, setSession] = useState<string | null>(null)
+  const { user: authUser, loading: authLoading, refresh: refreshAuth, signOut } = useUserAuth()
+  const session = authUser?.role === "provider" ? authUser.provider?.name ?? null : null
   const [accounts, setAccounts] = useState<ProviderAccount[]>([])
   const [services, setServices] = useState<Service[]>([])
   const [payoutRequests, setPayoutRequests] = useState<PayoutRequest[]>([])
   const [mounted, setMounted] = useState(false)
   const [dataError, setDataError] = useState<string | null>(null)
-  const sessionRestored = useRef(false)
-
-  // Session prestataire de l'appareil (confort — pas une donnée métier)
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(SESSION_KEY)
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (saved) setSession(saved)
-    } catch {}
-    sessionRestored.current = true
-  }, [])
-
-  useEffect(() => {
-    if (!sessionRestored.current) return
-    try {
-      if (session) localStorage.setItem(SESSION_KEY, session)
-      else localStorage.removeItem(SESSION_KEY)
-    } catch {}
-  }, [session])
 
   const loadAccounts = useCallback(async () => {
-    setAccounts(await api.get<ProviderAccount[]>("/api/providers"))
-  }, [])
+    if (isAdmin || authUser?.role === "provider") {
+      setAccounts(await api.get<ProviderAccount[]>("/api/providers"))
+    } else {
+      setAccounts([])
+    }
+  }, [authUser?.role, isAdmin])
 
   const loadServices = useCallback(async () => {
     if (isAdmin) {
@@ -132,25 +116,24 @@ export function ProviderSpaceProvider({ children }: { children: React.ReactNode 
       return
     }
     const publicServices = await api.get<Service[]>("/api/services")
-    let own: Service[] = []
-    if (session) {
-      own = await api.get<Service[]>(`/api/services?provider=${encodeURIComponent(session)}`)
-    }
+    const own = authUser?.role === "provider"
+      ? await api.get<Service[]>("/api/services?scope=mine")
+      : []
     const map = new Map<string, Service>()
-    for (const s of own) map.set(s.id, s)
-    for (const s of publicServices) map.set(s.id, s)
+    for (const service of own) map.set(service.id, service)
+    for (const service of publicServices) map.set(service.id, service)
     setServices(Array.from(map.values()))
-  }, [isAdmin, session])
+  }, [authUser?.role, isAdmin])
 
   const loadPayouts = useCallback(async () => {
     if (isAdmin) {
       setPayoutRequests(await api.get<PayoutRequest[]>("/api/payouts?scope=all"))
-    } else if (session) {
-      setPayoutRequests(await api.get<PayoutRequest[]>(`/api/payouts?provider=${encodeURIComponent(session)}`))
+    } else if (authUser?.role === "provider") {
+      setPayoutRequests(await api.get<PayoutRequest[]>("/api/payouts"))
     } else {
       setPayoutRequests([])
     }
-  }, [isAdmin, session])
+  }, [authUser?.role, isAdmin])
 
   const reload = useCallback(async () => {
     setDataError(null)
@@ -161,34 +144,32 @@ export function ProviderSpaceProvider({ children }: { children: React.ReactNode 
     }
   }, [loadAccounts, loadServices, loadPayouts])
 
-  // Chargement initial + rechargement à chaque changement de périmètre
-  // (connexion prestataire / admin).
   useEffect(() => {
+    if (authLoading) return
     let cancelled = false
     ;(async () => {
       setDataError(null)
       try {
         await Promise.all([loadAccounts(), loadServices(), loadPayouts()])
       } catch (err) {
-        if (!cancelled) {
-          setDataError(err instanceof Error ? err.message : "Erreur de chargement des données.")
-        }
+        if (!cancelled) setDataError(err instanceof Error ? err.message : "Erreur de chargement des données.")
       } finally {
         if (!cancelled) setMounted(true)
       }
     })()
-    return () => {
-      cancelled = true
-    }
-  }, [loadAccounts, loadServices, loadPayouts])
+    return () => { cancelled = true }
+  }, [authLoading, loadAccounts, loadServices, loadPayouts])
 
-  const login = useCallback((providerName: string) => setSession(providerName), [])
-  const logout = useCallback(() => setSession(null), [])
+  const logout = useCallback(async () => {
+    await signOut()
+    setAccounts([])
+    setPayoutRequests([])
+  }, [signOut])
 
   const currentAccount = useMemo(() => {
-    if (!session) return null
-    return accounts.find((a) => a.name.toLowerCase() === session.toLowerCase()) ?? null
-  }, [session, accounts])
+    const providerId = authUser?.role === "provider" ? authUser.provider?.id : null
+    return providerId ? accounts.find((account) => account.id === providerId) ?? null : null
+  }, [authUser, accounts])
 
   // -------------------------------------------------------------------------
   // Comptes prestataires
@@ -196,18 +177,23 @@ export function ProviderSpaceProvider({ children }: { children: React.ReactNode 
 
   const registerProvider = useCallback(
     async (
-      data: Omit<ProviderAccount, "id" | "registeredAt" | "rating" | "reviewsCount" | "avatar">
-    ): Promise<ProviderAccount> => {
-      const avatarIndex = (accounts.length % 6) + 1
-      const account = await api.post<ProviderAccount>("/api/providers", {
-        ...data,
-        avatar: `/images/avatar-${avatarIndex}.jpg`,
+      data: Omit<ProviderAccount, "id" | "registeredAt" | "rating" | "reviewsCount" | "avatar"> & { password: string }
+    ): Promise<{ account: ProviderAccount | null; needsConfirmation: boolean }> => {
+      const response = await fetch("/api/auth/provider-signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ ...data, avatar: "/images/avatar-1.jpg" }),
       })
-      setAccounts((prev) => [account, ...prev])
-      setSession(account.name)
-      return account
+      const payload = await response.json().catch(() => null)
+      if (!response.ok || !payload?.ok) throw new Error(payload?.error ?? "Erreur lors de l'inscription prestataire.")
+      const account = payload.data as ProviderAccount | undefined
+      const needsConfirmation = Boolean(payload.needsConfirmation)
+      if (account) setAccounts((prev) => [account, ...prev.filter((item) => item.id !== account.id)])
+      if (!needsConfirmation) await refreshAuth()
+      return { account: account ?? null, needsConfirmation }
     },
-    [accounts.length]
+    [refreshAuth]
   )
 
   const updateAccountStatus = useCallback(
@@ -247,9 +233,9 @@ export function ProviderSpaceProvider({ children }: { children: React.ReactNode 
       setPayoutRequests((prev) =>
         prev.filter((p) => p.providerName.toLowerCase() !== providerName.toLowerCase())
       )
-      if (session?.toLowerCase() === providerName.toLowerCase()) setSession(null)
+      if (session?.toLowerCase() === providerName.toLowerCase()) await logout()
     },
-    [accounts, session]
+    [accounts, logout, session]
   )
 
   // -------------------------------------------------------------------------
@@ -286,17 +272,15 @@ export function ProviderSpaceProvider({ children }: { children: React.ReactNode 
 
   const updateService = useCallback(
     async (serviceId: string, patch: ServicePatchInput) => {
-      await api.patch<Service>(`/api/services/${serviceId}`, patch)
-      applyLocalServicePatch(serviceId, patch)
+      const updated = await api.patch<Service>(`/api/services/${serviceId}`, patch)
+      setServices((prev) => prev.map((service) => service.id === updated.id ? updated : service))
     },
-    [applyLocalServicePatch]
+    []
   )
 
   const removeService = useCallback(async (id: string) => {
-    const res = await fetch(`/api/services/${id}`, { method: "DELETE", credentials: "same-origin" })
-    const json = await res.json().catch(() => null)
-    if (!res.ok || !json?.ok) throw new Error(json?.error ?? "Erreur lors de la suppression.")
-    setServices((prev) => prev.filter((s) => s.id !== id))
+    const updated = await api.patch<Service>(`/api/services/${id}`, { isDeleted: true })
+    setServices((prev) => prev.map((service) => service.id === updated.id ? updated : service))
   }, [])
 
   const approveService = useCallback(
@@ -386,7 +370,6 @@ export function ProviderSpaceProvider({ children }: { children: React.ReactNode 
         dataError,
         session,
         currentAccount,
-        login,
         logout,
         accounts,
         registerProvider,

@@ -1,12 +1,11 @@
 "use client"
 
-import { useState } from "react"
 import Link from "next/link"
 import { useProviderSpace, useMergedServices } from "@/lib/provider-context"
 import { useBookings } from "@/lib/booking-context"
 import { useMessages } from "@/lib/messages-context"
 import { formatPrice, formatPriceFC } from "@/lib/utils"
-import { PLATFORM_COMMISSION_RATE, splitPayment } from "@/lib/commission"
+import { PLATFORM_COMMISSION_RATE } from "@/lib/commission"
 import { Button } from "@/components/ui/button"
 import {
   Users,
@@ -21,12 +20,6 @@ import {
   Smartphone,
 } from "lucide-react"
 
-function generateTransactionRef(method: string): string {
-  const prefix = method === "M-Pesa" ? "MPESA" : method === "Orange Money" ? "OM" : "AIRTEL"
-  const suffix = Date.now().toString().slice(-6)
-  return `${prefix}-${suffix}-RDC`
-}
-
 export default function AdminDashboardPage() {
   const {
     accounts,
@@ -34,8 +27,6 @@ export default function AdminDashboardPage() {
     approveService,
     rejectService,
     payoutRequests,
-    processPayout,
-    rejectPayout,
   } = useProviderSpace()
   const allServices = useMergedServices()
   const { bookings } = useBookings()
@@ -59,29 +50,15 @@ export default function AdminDashboardPage() {
     (p) => p.status === "pending" || p.status === "processing"
   )
 
-  // Finances globales — commission de service prélevée sur chaque paiement
-  // (calcul interne : les montants effectivement répartis sont enregistrés
-  // sur chaque réservation ; repli sur le taux en vigueur pour les anciennes).
+  // Le volume inclut les demandes non annulées ; aucune commission n'est
+  // comptée tant qu'un acompte n'a pas été vérifié par l'administration.
   const confirmedBookings = bookings.filter((b) => b.status !== "cancelled")
   const globalVolume = confirmedBookings.reduce((sum, b) => sum + b.price, 0)
-  const platformCommission = confirmedBookings.reduce(
-    (sum, b) => sum + (b.platformFeeUSD ?? splitPayment(b.deposit).platformFeeUSD),
-    0
-  )
+  const platformCommission = bookings
+    .filter((booking) => booking.paymentVerified)
+    .reduce((sum, booking) => sum + (booking.platformFeeUSD ?? 0), 0)
 
   const adminThreads = getAllAdminThreads()
-
-  // Quick payout validation state
-  const [quickPayRef, setQuickPayRef] = useState<Record<string, string>>({})
-
-  const handleQuickValidatePayout = (id: string, method: string) => {
-    const existing = quickPayRef[id]
-    const ref =
-      existing && existing.trim()
-        ? existing.trim()
-        : generateTransactionRef(method)
-    processPayout(id, ref)
-  }
 
   return (
     <div className="space-y-8">
@@ -154,7 +131,7 @@ export default function AdminDashboardPage() {
 
         <div className="rounded-[24px] border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 shadow-sm">
           <div className="flex items-center justify-between text-zinc-500 text-xs font-semibold">
-            <span>Volume d&apos;affaires global</span>
+            <span>Montant des demandes non annulées</span>
             <TrendingUp className="h-4 w-4 text-emerald-500" />
           </div>
           <div className="mt-2 text-2xl font-black">{formatPrice(globalVolume)}</div>
@@ -165,14 +142,14 @@ export default function AdminDashboardPage() {
 
         <div className="rounded-[24px] border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 shadow-sm">
           <div className="flex items-center justify-between text-zinc-500 text-xs font-semibold">
-            <span>Commissions plateforme ({Math.round(PLATFORM_COMMISSION_RATE * 100)}% / paiement)</span>
+            <span>Commission calculée sur acomptes vérifiés ({Math.round(PLATFORM_COMMISSION_RATE * 100)}%)</span>
             <Sparkles className="h-4 w-4 text-purple-500" />
           </div>
           <div className="mt-2 text-2xl font-black text-purple-600 dark:text-purple-400">
             {formatPrice(platformCommission)}
           </div>
           <div className="text-[11px] font-medium text-purple-700 dark:text-purple-300">
-            ≈ {formatPriceFC(platformCommission)}
+            ≈ {formatPriceFC(platformCommission)} · Montant indicatif, non encaissé automatiquement
           </div>
         </div>
       </div>
@@ -323,7 +300,7 @@ export default function AdminDashboardPage() {
                   Demandes de Retraits Mobile Money ({pendingPayouts.length})
                 </h3>
                 <p className="text-xs text-emerald-800/80 dark:text-emerald-300/80">
-                  Les prestataires ont demandé le virement de leurs acomptes vers leur numéro M-Pesa, Orange ou Airtel.
+                  Aucun virement n&apos;est automatique : après transfert hors plateforme, enregistrez la référence réelle sur la page des retraits.
                 </p>
               </div>
             </div>
@@ -366,38 +343,13 @@ export default function AdminDashboardPage() {
                     </p>
                   )}
 
-                  <div className="mt-2">
-                    <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1">
-                      Réf. Mobile Money (facultatif / auto si vide)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Ex: MPESA-738912-RDC"
-                      value={quickPayRef[payout.id] || ""}
-                      onChange={(e) =>
-                        setQuickPayRef((prev) => ({ ...prev, [payout.id]: e.target.value }))
-                      }
-                      className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-mono font-bold focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
-                    />
-                  </div>
+
                 </div>
 
-                <div className="mt-3 flex gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-                  <Button
-                    size="sm"
-                    onClick={() => handleQuickValidatePayout(payout.id, payout.method)}
-                    className="flex-1 gap-1 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
-                  >
-                    <Check className="h-3.5 w-3.5" /> Valider virement Mobile Money
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => rejectPayout(payout.id, "Numéro ou titulaire non conforme")}
-                    className="text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
-                  >
-                    <X className="h-3.5 w-3.5" /> Rejeter
-                  </Button>
+                <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+                  <Link href="/admin/payouts" className="text-xs font-semibold text-emerald-700 underline dark:text-emerald-300">
+                    Examiner et traiter avec la référence réelle →
+                  </Link>
                 </div>
               </div>
             ))}

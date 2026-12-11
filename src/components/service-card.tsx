@@ -129,7 +129,7 @@ export function ServiceCard({ service, featured }: { service: Service; featured?
               ≈ {formatPriceFC(service.price)}
             </div>
             <div className="mt-1 flex items-center gap-1 text-[11px] text-zinc-500">
-              <Clock className="h-3 w-3" /> Confirmation instantanée
+              <Clock className="h-3 w-3" /> Réservation sur demande
             </div>
           </div>
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-900 text-white transition-colors group-hover:bg-black dark:bg-white dark:text-black">

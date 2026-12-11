@@ -14,7 +14,6 @@ import {
   Clock,
   MapPin,
   Phone,
-  Check,
   X,
   CheckCheck,
   Search,
@@ -182,7 +181,7 @@ export default function ProviderBookingsPage() {
                           ≈ {formatPriceFC(booking.price)}
                         </div>
                         <div className="mt-0.5 text-[10px] text-zinc-500">
-                          acompte {formatPrice(booking.deposit)} • {booking.paymentMethod}
+                          {booking.paymentVerified ? `acompte vérifié ${formatPrice(booking.deposit)}` : `acompte demandé ${formatPrice(booking.depositDue || Math.round(booking.price * 0.5))}`} • {booking.paymentMethod}
                         </div>
                       </div>
                     </div>
@@ -218,20 +217,14 @@ export default function ProviderBookingsPage() {
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                       <span className="flex items-center gap-1.5 text-xs text-zinc-500">
                         <Smartphone className="h-3.5 w-3.5" />
-                        {booking.providerPayoutNumber
-                          ? `Acompte ${booking.paymentMethod} versé directement sur votre compte ${booking.providerPayoutMethod ?? "Mobile Money"} ${booking.providerPayoutNumber}`
-                          : `Acompte reçu via ${booking.paymentMethod} sur votre compte de paiement`}
+                        {booking.paymentVerified
+                          ? `Acompte reçu et vérifié (${formatPrice(booking.deposit)}) — référence contrôlée par l'administration`
+                          : `Acompte demandé : ${formatPrice(booking.depositDue || Math.round(booking.price * 0.5))} via ${booking.paymentMethod} — en attente de vérification`}
                       </span>
                       <div className="flex flex-wrap gap-2">
                         {booking.status === "pending" && (
                           <>
-                            <Button
-                              size="sm"
-                              className="h-8 gap-1 bg-emerald-600 text-xs hover:bg-emerald-700"
-                              onClick={() => updateBookingStatus(booking.id, "confirmed")}
-                            >
-                              <Check className="h-3 w-3" /> Confirmer la demande
-                            </Button>
+                            <span className="self-center text-xs text-amber-700 dark:text-amber-300">En attente de vérification administrative du paiement</span>
                             <Button
                               size="sm"
                               variant="ghost"
@@ -264,7 +257,7 @@ export default function ProviderBookingsPage() {
                         )}
                         {booking.status === "completed" && (
                           <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
-                            ✓ Prestation réalisée — solde encaissé sur place
+                            ✓ Prestation marquée comme réalisée
                           </span>
                         )}
                       </div>

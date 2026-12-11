@@ -188,6 +188,12 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8")
 // superutilisateur (BYPASSRLS), exactement comme la clé service_role Supabase.
 const AUTH_STUB = `
 create schema if not exists auth;
+create table if not exists auth.users (
+  id uuid primary key,
+  email text,
+  phone text,
+  raw_user_meta_data jsonb not null default '{}'::jsonb
+);
 create or replace function auth.role() returns text language sql stable as $$ select 'service_role'::text $$;
 create or replace function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
 `

@@ -3,8 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { CartItem, QuoteData, Service, Booking } from "./types"
 import { useBookings } from "./booking-context"
-import { useProviderSpace } from "./provider-context"
-import { resolvePaymentDestination, splitPayment } from "./commission"
+import { useUserAuth } from "./user-auth-context"
 import { format, addDays } from "date-fns"
 import { api } from "./api"
 
@@ -18,19 +17,26 @@ import { api } from "./api"
  * catalogue chargé depuis la base de données.
  */
 
-const CART_SESSION_KEY = "sb-rdc-cart-session"
+const GUEST_CART_KEY = "sb-rdc-guest-cart"
 
-function getOrCreateSessionId(): string {
+function readGuestCart(): CartItem[] {
   try {
-    let id = localStorage.getItem(CART_SESSION_KEY)
-    if (!id) {
-      id = `cart-${crypto.randomUUID()}`
-      localStorage.setItem(CART_SESSION_KEY, id)
-    }
-    return id
+    const value: unknown = JSON.parse(localStorage.getItem(GUEST_CART_KEY) ?? "[]")
+    if (!Array.isArray(value)) return []
+    return value.filter((item: unknown): item is CartItem => {
+      if (!item || typeof item !== "object") return false
+      const candidate = item as Partial<CartItem>
+      return typeof candidate.id === "string" && typeof candidate.serviceId === "string" &&
+        typeof candidate.date === "string" && typeof candidate.time === "string" &&
+        Boolean(candidate.service && typeof candidate.service === "object" && candidate.service.id === candidate.serviceId)
+    }).slice(0, 20)
   } catch {
-    return `cart-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
+    return []
   }
+}
+
+function writeGuestCart(items: CartItem[]) {
+  try { localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items.slice(0, 20))) } catch {}
 }
 
 type CartContextType = {
@@ -75,50 +81,64 @@ const CartContext = createContext<CartContextType | undefined>(undefined)
 const USD_TO_FC_RATE = Number(process.env.NEXT_PUBLIC_USD_TO_FC_RATE ?? 2850) || 2850
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { user, loading: authLoading } = useUserAuth()
   const [items, setItems] = useState<CartItem[]>([])
   const [mounted, setMounted] = useState(false)
   const [dataError, setDataError] = useState<string | null>(null)
-  const sessionId = useRef<string>("")
   const syncQueue = useRef<Promise<void>>(Promise.resolve())
   const { addBooking, addEvent } = useBookings()
-  const { accounts } = useProviderSpace()
 
-  // Chargement du panier depuis la base
   useEffect(() => {
-    sessionId.current = getOrCreateSessionId()
+    if (authLoading) return
     let cancelled = false
     ;(async () => {
+      setDataError(null)
       try {
-        const loaded = await api.get<CartItem[]>(`/api/cart?session=${encodeURIComponent(sessionId.current)}`)
-        if (!cancelled) setItems(loaded)
-      } catch (err) {
-        if (!cancelled) {
-          setDataError(err instanceof Error ? err.message : "Erreur de chargement du panier.")
+        if (user?.role === "customer") {
+          const remote = await api.get<CartItem[]>("/api/cart")
+          const guest = readGuestCart()
+          const merged = [...remote]
+          for (const item of guest) {
+            if (!merged.some((saved) => saved.serviceId === item.serviceId)) merged.push(item)
+          }
+          const selected = merged.slice(0, 20)
+          if (guest.length > 0) {
+            const saved = await api.put<CartItem[]>("/api/cart", {
+              items: selected.map((item) => ({ serviceId: item.serviceId, date: item.date, time: item.time, notes: item.notes })),
+            })
+            try { localStorage.removeItem(GUEST_CART_KEY) } catch {}
+            if (!cancelled) setItems(saved)
+          } else if (!cancelled) {
+            setItems(remote)
+          }
+        } else if (!cancelled) {
+          setItems(readGuestCart())
         }
+      } catch (err) {
+        if (!cancelled) setDataError(err instanceof Error ? err.message : "Erreur de chargement du panier.")
       } finally {
         if (!cancelled) setMounted(true)
       }
     })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
+    return () => { cancelled = true }
+  }, [authLoading, user?.id, user?.role])
 
-  /** Pousse l'état complet du panier vers la base (sérialisé, anti-course). */
+  /** Panier invité local ; panier client synchronisé avec son compte Auth. */
   const persist = useCallback((next: CartItem[]) => {
-    const session = sessionId.current
-    if (!session) return
+    if (user?.role !== "customer") {
+      writeGuestCart(next)
+      return
+    }
     syncQueue.current = syncQueue.current.then(async () => {
       try {
         await api.put("/api/cart", {
-          session,
-          items: next.map((i) => ({ serviceId: i.serviceId, date: i.date, time: i.time, notes: i.notes })),
+          items: next.map((item) => ({ serviceId: item.serviceId, date: item.date, time: item.time, notes: item.notes })),
         })
       } catch (err) {
         console.warn("[cart] synchronisation:", err)
       }
     })
-  }, [])
+  }, [user?.role])
 
   const mutate = useCallback(
     (updater: (prev: CartItem[]) => CartItem[]) => {
@@ -199,30 +219,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       city?: string
       notes?: string
     }): Promise<QuoteData> => {
-      const quoteNumber = `DEV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`
-      const quote: QuoteData = {
-        quoteNumber,
-        date: format(new Date(), "yyyy-MM-dd"),
-        validUntil: format(addDays(new Date(), 30), "yyyy-MM-dd"),
+      return api.post<QuoteData>("/api/quotes", {
         customerName: customer.name,
         customerPhone: customer.phone,
         customerEmail: customer.email,
         ceremonyType: customer.ceremonyType || "Mariage & Cérémonie",
-        ceremonyDate: items[0]?.date || format(addDays(new Date(), 14), "yyyy-MM-dd"),
-        city: customer.city || items[0]?.service.city || "Kinshasa",
-        items,
-        subtotal: subtotalUSD,
-        discount: discountUSD,
-        total: totalUSD,
-        deposit: depositUSD,
-        balance: balanceUSD,
+        city: customer.city || items[0]?.service.city,
         notes: customer.notes,
-      }
-      // Enregistrement du devis pro-forma en base
-      await api.post("/api/quotes", { ...quote, sessionId: sessionId.current })
-      return quote
+        items: items.map((item) => ({ serviceId: item.serviceId, date: item.date, time: item.time, notes: item.notes })),
+      })
     },
-    [items, subtotalUSD, discountUSD, totalUSD, depositUSD, balanceUSD]
+    [items]
   )
 
   const checkoutCart = useCallback(
@@ -256,14 +263,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const createdBookings: Booking[] = []
 
       for (const item of items) {
-        const itemDeposit = Math.round(item.service.price * 0.5)
-        // Paiement direct au prestataire : compte fourni à son inscription.
-        // La commission de service (interne, non affichée) est calculée ici.
-        const providerAccount = accounts.find(
-          (a) => a.name.toLowerCase() === item.service.provider.name.toLowerCase()
-        )
-        const payoutDest = resolvePaymentDestination(providerAccount)
-        const depositSplit = splitPayment(itemDeposit)
         const booking = await addBooking({
           eventId,
           serviceId: item.service.id,
@@ -274,7 +273,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           time: item.time,
           duration: item.service.duration,
           price: item.service.price,
-          deposit: itemDeposit,
+          deposit: 0,
+          depositDue: Math.round(item.service.price * 0.5),
+          paymentVerified: false,
           paymentMethod: customer.paymentMethod,
           customerName: customer.name,
           customerPhone: customer.phone,
@@ -282,11 +283,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           providerName: item.service.provider.name,
           location: item.service.location,
           city: item.service.city,
-          status: item.service.instant ? "confirmed" : "pending",
-          providerPayoutMethod: payoutDest.method,
-          providerPayoutNumber: payoutDest.number,
-          platformFeeUSD: depositSplit.platformFeeUSD,
-          providerNetUSD: depositSplit.providerNetUSD,
+          status: "pending",
         })
         createdBookings.push(booking)
       }
@@ -294,7 +291,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       clearCart()
       return createdBookings
     },
-    [items, accounts, addEvent, addBooking, totalUSD, clearCart]
+    [items, addEvent, addBooking, totalUSD, clearCart]
   )
 
   return (
