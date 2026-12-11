@@ -131,9 +131,9 @@ export function BookingWidget({
   return (
     <div className="sticky top-24 rounded-[24px] border border-zinc-200 bg-white shadow-xl shadow-zinc-200/30 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
       <div className="p-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="flex items-baseline gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="text-2xl font-bold tracking-tight">{formatPrice(service.price)}</span>
               <span className="text-sm text-zinc-500">{service.priceUnit}</span>
             </div>

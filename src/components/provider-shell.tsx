@@ -112,7 +112,7 @@ export function ProviderShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <div className="grid gap-8 lg:grid-cols-[264px_1fr]">
+        <div className="grid min-w-0 gap-8 lg:grid-cols-[264px_minmax(0,1fr)]">
           {/* Sidebar */}
           <aside className="hidden lg:block">
             <div className="sticky top-24 grid gap-4">

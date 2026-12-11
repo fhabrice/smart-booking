@@ -74,7 +74,7 @@ export default function BookingsPage() {
               {events.length} cérémonie{events.length !== 1 ? "s" : ""}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {events.length > 0 && (
               <Link href={`/events/${events[0].id}`}>
                 <Button variant="outline" className="gap-2">

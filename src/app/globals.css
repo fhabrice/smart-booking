@@ -20,7 +20,46 @@ body {
 
 main {
   min-width: 0;
+  width: 100%;
   overflow-wrap: anywhere;
+}
+
+main > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+main :where(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+main [class~="overflow-x-auto"] {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 639px) {
+  main :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+    font-size: 16px;
+  }
+
+  main [class~="fixed"][class~="inset-0"] {
+    align-items: flex-start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  main [class~="fixed"][class~="inset-0"] > :first-child {
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 .dark body {
