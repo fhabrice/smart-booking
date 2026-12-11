@@ -14,12 +14,12 @@ import {
 } from "@/lib/utils"
 import { Button } from "./ui/button"
 import { MonthCalendar } from "./month-calendar"
-import { Calendar, Clock, Check, Shield, Smartphone, PartyPopper, User, Phone } from "lucide-react"
+import { Calendar, Clock, Shield, Smartphone, PartyPopper, User, Phone } from "lucide-react"
 import { format, startOfMonth } from "date-fns"
 import { fr } from "date-fns/locale"
 import { useBookings } from "@/lib/booking-context"
-import { useProviderSpace } from "@/lib/provider-context"
-import { resolvePaymentDestination, splitPayment } from "@/lib/commission"
+import { useUserAuth } from "@/lib/user-auth-context"
+import Link from "next/link"
 import { paymentMethods } from "@/lib/data"
 import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
@@ -36,7 +36,7 @@ export function BookingWidget({
 }) {
   const router = useRouter()
   const { addBooking, isSlotBooked, events } = useBookings()
-  const { accounts } = useProviderSpace()
+  const { user } = useUserAuth()
   const [selectedDate, setSelectedDate] = useState<Date>(() => minBookableDate())
   const [viewMonth, setViewMonth] = useState<Date>(() => startOfMonth(minBookableDate()))
   const [selectedTime, setSelectedTime] = useState<string>("")
@@ -53,18 +53,13 @@ export function BookingWidget({
   const firstBookableDay = minBookableDate()
   const lastBookableDay = maxBookableDate()
 
-  const deposit = Math.round(service.price * 0.5)
-
-  // Compte de réception déclaré par le prestataire (fourni à son inscription) :
-  // l'acompte du client part directement dessus. La commission de service
-  // (interne, non affichée) est calculée et jointe à la réservation.
-  const providerAccount = accounts.find(
-    (a) => a.name.toLowerCase() === service.provider.name.toLowerCase()
-  )
-  const payoutDest = resolvePaymentDestination(providerAccount)
-  const depositSplit = splitPayment(deposit)
+  const depositDue = Math.round(service.price * 0.5)
 
   const handleBooking = async () => {
+    if (!user || user.role !== "customer") {
+      setError("Connectez-vous à un compte client pour envoyer une demande de réservation.")
+      return
+    }
     if (!selectedTime || !name || phone.length < 8) return
     setLoading(true)
     setError("")
@@ -79,18 +74,16 @@ export function BookingWidget({
         time: selectedTime,
         duration: service.duration,
         price: service.price,
-        deposit,
+        deposit: 0,
+        depositDue,
+        paymentVerified: false,
         paymentMethod: paymentMethods.find((p) => p.id === payment)?.name ?? "M-Pesa",
         customerName: name,
         customerPhone: phone,
         providerName: service.provider.name,
         location: service.location,
         city: service.city,
-        status: service.instant ? "confirmed" : "pending",
-        providerPayoutMethod: payoutDest.method,
-        providerPayoutNumber: payoutDest.number,
-        platformFeeUSD: depositSplit.platformFeeUSD,
-        providerNetUSD: depositSplit.providerNetUSD,
+        status: "pending",
       })
       setLoading(false)
       setSuccess({ id: booking.id, status: booking.status })
@@ -117,48 +110,16 @@ export function BookingWidget({
   }
 
   if (success) {
-    const confirmed = success.status === "confirmed"
     return (
-      <div
-        className={`rounded-[24px] border p-8 text-center ${
-          confirmed
-            ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30"
-            : "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
-        }`}
-      >
-        <div
-          className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full text-white ${
-            confirmed ? "bg-emerald-500" : "bg-amber-500"
-          }`}
-        >
-          {confirmed ? <Check className="h-7 w-7" /> : <Clock className="h-7 w-7" />}
+      <div className="rounded-[24px] border border-amber-200 bg-amber-50 p-8 text-center dark:border-amber-900 dark:bg-amber-950/30">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-500 text-white">
+          <Clock className="h-7 w-7" />
         </div>
-        <h3 className="mt-4 text-lg font-semibold">
-          {confirmed ? "Réservation confirmée ! 🎉" : "Demande envoyée ! 🎉"}
-        </h3>
-        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-          {confirmed ? (
-            <>
-              Acompte de {formatPrice(deposit)} ({formatPriceFC(deposit)}) à verser via{" "}
-              {paymentMethods.find((p) => p.id === payment)?.name} directement à {service.provider.name}
-              {payoutDest.number ? (
-                <>
-                  {" "}sur son compte {payoutDest.method ?? "de paiement"} :{" "}
-                  <strong className="font-semibold text-zinc-800 dark:text-zinc-200">{payoutDest.number}</strong>.
-                </>
-              ) : (
-                " — son numéro de paiement vous sera communiqué immédiatement."
-              )}
-            </>
-          ) : (
-            <>
-              {service.provider.name} doit confirmer votre créneau — réponse en moins de 2h. Acompte de{" "}
-              {formatPrice(deposit)} ({formatPriceFC(deposit)}) à verser via{" "}
-              {paymentMethods.find((p) => p.id === payment)?.name} directement au prestataire dès la validation
-              {payoutDest.number ? <> ({payoutDest.number})</> : null}.
-            </>
-          )}
+        <h3 className="mt-4 text-lg font-semibold">Demande envoyée — en attente</h3>
+        <p className="mt-2 text-sm text-zinc-700 dark:text-zinc-300">
+          Acompte demandé : {formatPrice(depositDue)} ({formatPriceFC(depositDue)}) via {paymentMethods.find((p) => p.id === payment)?.name}. Aucun paiement n&apos;est encaissé ou vérifié automatiquement. La réservation restera en attente jusqu&apos;à vérification par l&apos;administration.
         </p>
+        <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">N&apos;envoyez pas d&apos;argent sur des coordonnées non validées dans la plateforme.</p>
         <div className="mt-3 rounded-xl bg-white px-4 py-2 font-mono text-sm font-bold dark:bg-zinc-900">
           {bookingReference(success.id)}
         </div>
@@ -179,7 +140,7 @@ export function BookingWidget({
             <div className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">≈ {formatPriceFC(service.price)}</div>
           </div>
           <div className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-            {service.instant ? "⚡ Réponse immédiate" : "⏱ Confirmation < 2h"}
+            Demande de réservation
           </div>
         </div>
 
@@ -291,7 +252,7 @@ export function BookingWidget({
         {selectedTime && phone.length >= 8 && (
           <div className="mt-6 animate-in fade-in slide-in-from-bottom-2">
             <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold">
-              <Smartphone className="h-4 w-4" /> Paiement Mobile Money
+              <Smartphone className="h-4 w-4" /> Moyen de paiement préféré (indicatif)
             </h4>
             <div className="grid grid-cols-3 gap-2">
               {paymentMethods.map((pm) => (
@@ -337,15 +298,15 @@ export function BookingWidget({
                 </span>
               </div>
               <div className="flex justify-between text-xs">
-                <span className="text-zinc-500">Acompte maintenant (50%)</span>
+                <span className="text-zinc-500">Acompte demandé (50%)</span>
                 <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                  {formatPrice(deposit)} · {formatPriceFC(deposit)}
+                  {formatPrice(depositDue)} · {formatPriceFC(depositDue)}
                 </span>
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-zinc-500">Solde sur place</span>
                 <span className="font-medium">
-                  {formatPrice(service.price - deposit)} · {formatPriceFC(service.price - deposit)}
+                  {formatPrice(service.price - depositDue)} · {formatPriceFC(service.price - depositDue)}
                 </span>
               </div>
             </div>
@@ -357,9 +318,10 @@ export function BookingWidget({
             {error}
           </div>
         )}
+        {!user && <p className="mt-4 text-center text-xs text-zinc-600">Réservation accessible après <Link href="/compte" className="font-semibold underline">connexion au compte client</Link>.</p>}
 
         <Button
-          disabled={!selectedTime || !name || phone.length < 8 || loading}
+          disabled={!user || user.role !== "customer" || !selectedTime || !name || phone.length < 8 || loading}
           onClick={() => void handleBooking()}
           className="mt-6 w-full gap-2 bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-600 hover:to-red-600"
           size="lg"
@@ -367,12 +329,12 @@ export function BookingWidget({
           {loading ? (
             <>
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-              {service.instant ? "Confirmation…" : "Envoi de la demande…"}
+              Envoi de la demande…
             </>
           ) : (
             <>
               <Shield className="h-4 w-4" />
-              {service.instant ? "Réserver • acompte" : "Envoyer la demande •"} {formatPrice(deposit)}
+              Envoyer la demande • {formatPrice(depositDue)}
             </>
           )}
         </Button>

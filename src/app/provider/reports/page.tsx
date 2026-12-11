@@ -1,9 +1,11 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import Link from "next/link"
 import { useProviderSpace } from "@/lib/provider-context"
 import { useBookings } from "@/lib/booking-context"
 import { formatPrice, formatPriceFC } from "@/lib/utils"
+import { splitPayment } from "@/lib/commission"
 import { Button } from "@/components/ui/button"
 import {
   BarChart3,
@@ -77,8 +79,12 @@ export default function ProviderReportsPage() {
     .filter((p) => p.status === "pending" || p.status === "processing")
     .reduce((sum, p) => sum + p.amountUSD, 0)
 
-  // Solde disponible pour nouveau retrait
-  const availableForWithdrawal = Math.max(0, totalDeposits - totalPaidOut - totalPendingPayout)
+  // Seuls les acomptes vérifiés, nets de la commission calculée et des retraits
+  // déjà demandés ou traités, peuvent alimenter une nouvelle demande.
+  const providerNetEarned = confirmedOrDone
+    .filter((booking) => booking.paymentVerified)
+    .reduce((sum, booking) => sum + (booking.providerNetUSD ?? splitPayment(booking.deposit).providerNetUSD), 0)
+  const availableForWithdrawal = Math.max(0, providerNetEarned - totalPaidOut - totalPendingPayout)
 
   // Modal Demande de Retrait
   const [isPayoutModalOpen, setIsPayoutModalOpen] = useState(false)
@@ -88,16 +94,18 @@ export default function ProviderReportsPage() {
   const [payoutNotes, setPayoutNotes] = useState("")
   const [payoutSuccessMsg, setPayoutSuccessMsg] = useState("")
   const [payoutError, setPayoutError] = useState("")
+  const [isPayoutSubmitting, setIsPayoutSubmitting] = useState(false)
 
   const handleOpenPayoutModal = () => {
     setPayoutError("")
     setPayoutSuccessMsg("")
-    setPayoutPhone(currentAccount?.phone || "+243 81 234 5678")
+    setPayoutMethod((currentAccount?.payoutMethod as "M-Pesa" | "Orange Money" | "Airtel Money") || "M-Pesa")
+    setPayoutPhone(currentAccount?.payoutNumber || "")
     setPayoutAmount(Math.min(availableForWithdrawal > 10 ? 50 : availableForWithdrawal, availableForWithdrawal || 50))
     setIsPayoutModalOpen(true)
   }
 
-  const handleRequestPayoutSubmit = (e: React.FormEvent) => {
+  const handleRequestPayoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setPayoutError("")
 
@@ -107,7 +115,7 @@ export default function ProviderReportsPage() {
       return
     }
 
-    if (numAmount > availableForWithdrawal && availableForWithdrawal > 0) {
+    if (numAmount > availableForWithdrawal) {
       setPayoutError(`Le montant dépasse votre solde disponible (${formatPrice(availableForWithdrawal)}).`)
       return
     }
@@ -119,20 +127,26 @@ export default function ProviderReportsPage() {
 
     if (!session) return
 
-    requestPayout({
-      providerName: session,
-      amountUSD: numAmount,
-      method: payoutMethod,
-      phoneNumber: payoutPhone,
-      notes: payoutNotes || "Retrait acomptes réservations",
-    })
-
-    setPayoutSuccessMsg("Votre demande de virement Mobile Money a été transmise à la direction financière !")
-    setTimeout(() => {
-      setIsPayoutModalOpen(false)
-      setPayoutSuccessMsg("")
-      setPayoutNotes("")
-    }, 1800)
+    setIsPayoutSubmitting(true)
+    try {
+      await requestPayout({
+        providerName: session,
+        amountUSD: numAmount,
+        method: payoutMethod,
+        phoneNumber: payoutPhone,
+        notes: payoutNotes || "Retrait acomptes réservations",
+      })
+      setPayoutSuccessMsg("Votre demande de retrait a été enregistrée. Le transfert et sa référence seront vérifiés manuellement.")
+      setTimeout(() => {
+        setIsPayoutModalOpen(false)
+        setPayoutSuccessMsg("")
+        setPayoutNotes("")
+      }, 2200)
+    } catch (err) {
+      setPayoutError(err instanceof Error ? err.message : "Impossible d'enregistrer la demande de retrait.")
+    } finally {
+      setIsPayoutSubmitting(false)
+    }
   }
 
   // Taux de conversion
@@ -221,19 +235,19 @@ export default function ProviderReportsPage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-[24px] border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 shadow-sm">
           <div className="flex items-center justify-between text-zinc-500 text-xs font-medium">
-            <span>Chiffre d&apos;affaires</span>
+            <span>Montant des réservations confirmées</span>
             <TrendingUp className="h-4 w-4 text-amber-500" />
           </div>
           <div className="mt-3 text-2xl font-extrabold">{formatPrice(totalVolume)}</div>
           <div className="text-xs font-semibold text-amber-700 dark:text-amber-400 mt-0.5">
             ≈ {formatPriceFC(totalVolume)}
           </div>
-          <div className="mt-2 text-[11px] text-zinc-400">{confirmedOrDone.length} prestations honorées</div>
+          <div className="mt-2 text-[11px] text-zinc-400">{confirmedOrDone.length} réservations confirmées ou terminées</div>
         </div>
 
         <div className="rounded-[24px] border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 shadow-sm">
           <div className="flex items-center justify-between text-zinc-500 text-xs font-medium">
-            <span>Acomptes Encaissés (50%)</span>
+            <span>Acomptes vérifiés manuellement</span>
             <Wallet className="h-4 w-4 text-emerald-500" />
           </div>
           <div className="mt-3 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
@@ -247,7 +261,7 @@ export default function ProviderReportsPage() {
 
         <div className="rounded-[24px] border border-emerald-200 bg-emerald-50/40 p-5 dark:border-emerald-900/40 dark:bg-emerald-950/20 shadow-sm">
           <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-300 text-xs font-bold">
-            <span>Disponible au retrait</span>
+            <span>Disponible pour demande de retrait</span>
             <Smartphone className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-3 text-2xl font-black text-emerald-700 dark:text-emerald-300">
@@ -257,7 +271,7 @@ export default function ProviderReportsPage() {
             ≈ {formatPriceFC(availableForWithdrawal)}
           </div>
           <div className="mt-2 flex items-center justify-between">
-            <span className="text-[11px] text-zinc-500 dark:text-zinc-400">Prêt à virer</span>
+            <span className="text-[11px] text-zinc-500 dark:text-zinc-400">Montant indicatif</span>
             <button
               onClick={handleOpenPayoutModal}
               className="text-[11px] font-bold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-300"
@@ -293,7 +307,7 @@ export default function ProviderReportsPage() {
                   Portefeuille & Retraits Mobile Money (RDC)
                 </h3>
                 <p className="text-xs text-zinc-500">
-                  Transférez vos acomptes clients perçus directement sur votre compte Vodacom M-Pesa, Orange Money ou Airtel Money.
+                  Consultez les acomptes vérifiés et demandez un retrait. Les virements sont effectués hors plateforme puis confirmés manuellement.
                 </p>
               </div>
             </div>
@@ -332,7 +346,7 @@ export default function ProviderReportsPage() {
 
           <div className="rounded-2xl border border-emerald-100 bg-emerald-50/30 p-4 dark:border-emerald-900/30 dark:bg-emerald-950/20">
             <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-              Disponible au transfert immédiat
+                  Disponible pour demande de retrait
             </span>
             <div className="text-xl font-black text-emerald-700 dark:text-emerald-300 mt-1">
               {formatPrice(availableForWithdrawal)}
@@ -354,7 +368,7 @@ export default function ProviderReportsPage() {
               <Smartphone className="mx-auto h-8 w-8 text-zinc-300 mb-2" />
               Vous n&apos;avez encore soumis aucune demande de retrait Mobile Money.
               <br />
-              Dès qu&apos;un client verse un acompte pour une cérémonie, vous pouvez demander le virement ici.
+              Les acomptes marqués comme vérifiés par l&apos;administration peuvent figurer dans le solde indicatif.
             </div>
           ) : (
             <div className="overflow-x-auto rounded-2xl border border-zinc-100 dark:border-zinc-800">
@@ -487,7 +501,7 @@ export default function ProviderReportsPage() {
                 <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/50 font-bold text-zinc-600 dark:text-zinc-300">
                   <th className="py-2.5 px-3">Mois</th>
                   <th className="py-2.5 px-3 text-center">Réservations</th>
-                  <th className="py-2.5 px-3 text-right">Acomptes (50%)</th>
+                  <th className="py-2.5 px-3 text-right">Acomptes vérifiés</th>
                   <th className="py-2.5 px-3 text-right">Volume Total</th>
                 </tr>
               </thead>
@@ -511,10 +525,10 @@ export default function ProviderReportsPage() {
         <div className="space-y-6">
           <div className="rounded-[28px] border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900 shadow-sm">
             <h3 className="font-bold text-base mb-3 flex items-center gap-2">
-              <Smartphone className="h-4 w-4 text-emerald-600" /> Acomptes clients reçus
+              <Smartphone className="h-4 w-4 text-emerald-600" /> Acomptes vérifiés manuellement
             </h3>
             <p className="text-xs text-zinc-500 mb-4">
-              Répartition des acomptes reçus par opérateur en République Démocratique du Congo :
+              Répartition des acomptes marqués comme reçus après contrôle administratif :
             </p>
 
             <div className="space-y-3">
@@ -610,50 +624,14 @@ export default function ProviderReportsPage() {
                   </div>
                 )}
 
-                {/* Opérateur */}
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-400 mb-1.5">
-                    Choisir votre opérateur Mobile Money RDC
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { id: "M-Pesa", label: "M-Pesa", desc: "Vodacom", color: "border-red-500 text-red-600" },
-                      { id: "Orange Money", label: "Orange", desc: "Orange", color: "border-orange-500 text-orange-600" },
-                      { id: "Airtel Money", label: "Airtel", desc: "Airtel", color: "border-rose-500 text-rose-600" },
-                    ].map((op) => (
-                      <button
-                        key={op.id}
-                        type="button"
-                        onClick={() =>
-                          setPayoutMethod(op.id as "M-Pesa" | "Orange Money" | "Airtel Money")
-                        }
-                        className={`rounded-2xl border p-3 text-center transition-all ${
-                          payoutMethod === op.id
-                            ? "border-emerald-500 bg-emerald-50/50 shadow-sm dark:bg-emerald-950/40 ring-1 ring-emerald-500"
-                            : "border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800"
-                        }`}
-                      >
-                        <div className="font-black text-xs">{op.label}</div>
-                        <div className="text-[10px] text-zinc-400">{op.desc}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Numéro de téléphone */}
-                <div>
-                  <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-400 mb-1">
-                    Numéro de téléphone de réception ({payoutMethod})
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={payoutPhone}
-                    onChange={(e) => setPayoutPhone(e.target.value)}
-                    placeholder="+243 81 000 0000"
-                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 text-xs font-mono font-bold focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
-                  />
-                  <span className="text-[10px] text-zinc-400">Assurez-vous que le compte Mobile Money est actif et identifié à votre nom.</span>
+                <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-800/60">
+                  <span className="font-semibold text-zinc-600 dark:text-zinc-300">Coordonnées enregistrées pour le retrait</span>
+                  {payoutPhone ? (
+                    <p className="mt-1 font-mono font-bold">{payoutMethod} · {payoutPhone}</p>
+                  ) : (
+                    <p className="mt-1 text-amber-700">Aucun compte de retrait enregistré.</p>
+                  )}
+                  <p className="mt-1 text-zinc-500">Pour les modifier, <Link href="/provider/profile" className="underline">mettez à jour votre profil</Link> avant d&apos;envoyer une demande.</p>
                 </div>
 
                 {/* Montant USD */}
@@ -727,9 +705,10 @@ export default function ProviderReportsPage() {
                   </Button>
                   <Button
                     type="submit"
-                    className="flex-1 gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+                    disabled={isPayoutSubmitting}
+                    className="flex-1 gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs disabled:opacity-60"
                   >
-                    <Send className="h-4 w-4" /> Envoyer la demande
+                    <Send className="h-4 w-4" /> {isPayoutSubmitting ? "Envoi…" : "Envoyer la demande"}
                   </Button>
                 </div>
               </form>

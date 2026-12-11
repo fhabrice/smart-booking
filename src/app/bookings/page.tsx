@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useBookings } from "@/lib/booking-context"
 import { useMessages } from "@/lib/messages-context"
+import { useUserAuth } from "@/lib/user-auth-context"
 import { formatPrice, formatPriceFC, bookingReference } from "@/lib/utils"
 import { BookingStatusBadge } from "@/components/booking-status-badge"
 import {
@@ -29,18 +30,19 @@ import { Booking } from "@/lib/types"
 export default function BookingsPage() {
   const { bookings, cancelBooking, getEvent, events } = useBookings()
   const { sendMessage, getClientProviderThread } = useMessages()
+  const { user, loading: authLoading } = useUserAuth()
 
   const active = bookings.filter((b) => b.status !== "cancelled")
   const cancelled = bookings.filter((b) => b.status === "cancelled")
   const totalSpent = active.reduce((sum, b) => sum + b.price, 0)
-  const totalDeposits = active.reduce((sum, b) => sum + b.deposit, 0)
+  const totalDeposits = active.reduce((sum, booking) => sum + (booking.paymentVerified ? 0 : booking.depositDue || Math.round(booking.price * 0.5)), 0)
 
   // Modal chat client <-> prestataire
   const [chatBooking, setChatBooking] = useState<Booking | null>(null)
   const [clientMessage, setClientMessage] = useState("")
 
   const activeChatMessages = chatBooking
-    ? getClientProviderThread(chatBooking.providerName, chatBooking.customerPhone)
+    ? getClientProviderThread(chatBooking.providerName, chatBooking.serviceId)
     : []
 
   const handleSendChatMessage = (e: React.FormEvent) => {
@@ -88,6 +90,12 @@ export default function BookingsPage() {
           </div>
         </div>
 
+        {!authLoading && !user && (
+          <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-100">
+            Connectez-vous à votre compte client pour consulter vos réservations et le statut des paiements. <Link href="/compte" className="font-semibold underline">Se connecter</Link>
+          </div>
+        )}
+
         {active.length > 0 && (
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
@@ -115,7 +123,7 @@ export default function BookingsPage() {
             </div>
             <h3 className="mt-6 text-lg font-semibold">Aucune réservation pour le moment</h3>
             <p className="mx-auto mt-2 max-w-sm text-sm text-zinc-500">
-              Créez votre cérémonie ou réservez directement un prestataire vérifié. Confirmation instantanée, acompte en Mobile Money.
+              Créez votre cérémonie ou envoyez une demande de réservation. L&apos;acompte reste non payé tant qu&apos;il n&apos;a pas été vérifié.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link href="/events/new" className="inline-flex">
@@ -169,7 +177,7 @@ export default function BookingsPage() {
                         <div className="text-lg font-bold">{formatPrice(booking.price)}</div>
                         <div className="text-[11px] font-medium text-amber-700 dark:text-amber-400">≈ {formatPriceFC(booking.price)}</div>
                         <div className="mt-0.5 text-[10px] text-zinc-500">
-                          acompte {formatPrice(booking.deposit)} · {booking.paymentMethod}
+                          {booking.paymentVerified ? `acompte vérifié ${formatPrice(booking.deposit)}` : `acompte demandé ${formatPrice(booking.depositDue || Math.round(booking.price * 0.5))}`} · {booking.paymentMethod}
                         </div>
                       </div>
                     </div>
@@ -216,16 +224,11 @@ export default function BookingsPage() {
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-zinc-500">
                         <Smartphone className="h-3.5 w-3.5 shrink-0" />
-                        {booking.providerPayoutNumber ? (
-                          <span>
-                            Acompte {booking.paymentMethod} à verser directement à {booking.providerName} :{" "}
-                            <span className="font-mono font-bold text-zinc-700 dark:text-zinc-300">
-                              {booking.providerPayoutMethod ?? booking.paymentMethod} {booking.providerPayoutNumber}
-                            </span>
-                          </span>
-                        ) : (
-                          <span>Payé via {booking.paymentMethod}</span>
-                        )}{" "}
+                        <span>
+                          {booking.paymentVerified
+                            ? `Acompte vérifié par l'administration : ${formatPrice(booking.deposit)} via ${booking.paymentMethod}`
+                            : `Acompte demandé : ${formatPrice(booking.depositDue || Math.round(booking.price * 0.5))} via ${booking.paymentMethod} — non payé / non vérifié`}
+                        </span>{" "}
                         • RÉF.{" "}
                         <span className="font-mono font-bold text-zinc-700 dark:text-zinc-300">
                           {bookingReference(booking.id)}

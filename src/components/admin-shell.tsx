@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Users,
   Store,
+  CalendarCheck,
   MessageSquare,
   LogOut,
   Sparkles,
@@ -23,6 +24,7 @@ const adminNav = [
   { href: "/admin", label: "Tableau de bord", icon: LayoutDashboard },
   { href: "/admin/providers", label: "Prestataires", icon: Users, badgeKey: "pendingProviders" },
   { href: "/admin/services", label: "Modération Services", icon: Store, badgeKey: "pendingServices" },
+  { href: "/admin/bookings", label: "Réservations", icon: CalendarCheck },
   { href: "/admin/payouts", label: "Retraits Mobile Money", icon: Smartphone, badgeKey: "pendingPayouts" },
   { href: "/admin/messages", label: "Messagerie Prestataires", icon: MessageSquare },
 ]

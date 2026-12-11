@@ -4,6 +4,8 @@ import { Suspense, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { eventTypes, cities, checklistFor } from "@/lib/data"
 import { useBookings } from "@/lib/booking-context"
+import { useUserAuth } from "@/lib/user-auth-context"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, CalendarDays, MapPin, Users, Wallet, StickyNote, Clock } from "lucide-react"
 import { BOOKING_HORIZON_MONTHS, clampToBookableRange, cn, isoDay, maxBookableDate, minBookableDate } from "@/lib/utils"
@@ -14,6 +16,7 @@ function NewEventContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { addEvent } = useBookings()
+  const { user } = useUserAuth()
 
   const [type, setType] = useState(searchParams.get("type") ?? "mariage")
   const [title, setTitle] = useState("")
@@ -239,7 +242,7 @@ function NewEventContent() {
         <div className="sticky bottom-4 mt-8">
           <Button
             onClick={handleSubmit}
-            disabled={loading || !date || guests < 1}
+            disabled={loading || !date || guests < 1 || user?.role !== "customer"}
             size="lg"
             className="w-full gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-red-500 text-base shadow-xl shadow-amber-500/25 hover:from-amber-600 hover:to-red-600"
           >
@@ -254,6 +257,7 @@ function NewEventContent() {
               </>
             )}
           </Button>
+          {user?.role !== "customer" && <p className="mt-2 text-center text-xs text-zinc-600">Connectez-vous à un compte client pour enregistrer une cérémonie. <Link href="/compte" className="font-semibold underline">Se connecter</Link></p>}
         </div>
       </div>
     </div>

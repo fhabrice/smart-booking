@@ -1,68 +1,29 @@
 import { NextRequest, NextResponse } from "next/server"
+import { getRequestActor, hasSameOrigin } from "@/lib/server/authorization"
 import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
-import { dbCreateProvider, dbListProviders, dbLogActivity, DbError } from "@/lib/server/db"
+import { dbGetProviderByUserId, dbListProviders, DbError } from "@/lib/server/db"
 
 export const dynamic = "force-dynamic"
 
-/**
- * GET /api/providers — comptes prestataires enregistrés (connexion, admin,
- * résolution des comptes de paiement affichés au client au moment du règlement).
- *
- * POST /api/providers — inscription d'un nouveau prestataire.
- * Le statut est forcé à "pending" (validation administrative obligatoire).
- */
-export async function GET() {
+export async function GET(request: NextRequest) {
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
+  const actor = await getRequestActor(request)
+  if (!actor) return NextResponse.json({ ok: false, error: "Connexion requise." }, { status: 401 })
   try {
-    return NextResponse.json({ ok: true, data: await dbListProviders() })
+    if (actor.role === "admin") return NextResponse.json({ ok: true, data: await dbListProviders() })
+    if (actor.role === "provider" && actor.userId) {
+      const account = await dbGetProviderByUserId(actor.userId)
+      return NextResponse.json({ ok: true, data: account ? [account] : [] })
+    }
+    return NextResponse.json({ ok: false, error: "Accès réservé au prestataire ou à l'administrateur." }, { status: 403 })
   } catch (err) {
     const message = err instanceof DbError ? err.message : "Erreur lors du chargement des prestataires."
     return NextResponse.json({ ok: false, error: message }, { status: 500 })
   }
 }
 
+/** Les fournisseurs doivent créer leur propre identité Auth via l'inscription sécurisée. */
 export async function POST(request: NextRequest) {
-  if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
-  try {
-    const body = await request.json()
-    const name = String(body?.name ?? "").trim()
-    const contactPerson = String(body?.contactPerson ?? "").trim()
-    const phone = String(body?.phone ?? "").trim()
-    if (!name || !contactPerson || phone.length < 8) {
-      return NextResponse.json(
-        { ok: false, error: "Nom de l'établissement, responsable et téléphone valides requis." },
-        { status: 400 }
-      )
-    }
-    const account = await dbCreateProvider({
-      name,
-      contactPerson,
-      phone,
-      whatsapp: body.whatsapp,
-      email: body.email,
-      city: body.city,
-      location: body.location,
-      category: body.category,
-      experience: body.experience,
-      bio: body.bio,
-      rccm: body.rccm,
-      idNat: body.idNat,
-      avatar: body.avatar,
-      payoutMethod: body.payoutMethod,
-      payoutNumber: body.payoutNumber,
-    })
-    await dbLogActivity(
-      "provider_register",
-      `Nouvelle inscription prestataire : ${account.name}`,
-      `${account.contactPerson} (${account.city}) — en attente de validation.`,
-      "provider"
-    )
-    return NextResponse.json({ ok: true, data: account }, { status: 201 })
-  } catch (err) {
-    if (err instanceof DbError && err.message.includes("existe déjà")) {
-      return NextResponse.json({ ok: false, error: err.message }, { status: 409 })
-    }
-    const message = err instanceof DbError ? err.message : "Erreur lors de l'inscription."
-    return NextResponse.json({ ok: false, error: message }, { status: 500 })
-  }
+  if (!hasSameOrigin(request)) return NextResponse.json({ ok: false, error: "Origine non autorisée." }, { status: 403 })
+  return NextResponse.json({ ok: false, error: "Les prestataires doivent créer leur compte via /provider pour le lier à une identité Auth." }, { status: 403 })
 }

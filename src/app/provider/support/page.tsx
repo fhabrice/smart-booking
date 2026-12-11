@@ -9,18 +9,18 @@ import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 
 export default function ProviderSupportPage() {
-  const { session } = useProviderSpace()
+  const { session, currentAccount } = useProviderSpace()
   const { getProviderAdminThread, sendMessage } = useMessages()
 
   const providerName = session || ""
-  const adminThread = getProviderAdminThread(providerName)
+  const adminThread = getProviderAdminThread(currentAccount?.id ?? "")
 
   const [messageText, setMessageText] = useState("")
   const [fastNotice, setFastNotice] = useState(false)
 
   const sendToAdmin = async (content: string) => {
     await sendMessage({
-      threadId: `admin-${providerName}`,
+      threadId: `admin-${currentAccount?.id ?? ""}`,
       fromRole: "provider",
       fromName: providerName,
       toRole: "admin",
@@ -154,7 +154,7 @@ export default function ProviderSupportPage() {
               <button
                 onClick={() =>
                   handleQuickRequest(
-                    "Bonjour, comment se passe le virement de mes acomptes Mobile Money vers mon numéro M-Pesa / Orange Money ?"
+                    "Bonjour, comment faire traiter une demande de retrait après un virement Mobile Money effectué hors plateforme ?"
                   )
                 }
                 className="w-full text-left rounded-xl border border-zinc-200 p-2.5 text-xs font-medium hover:border-amber-400 hover:bg-amber-50 dark:border-zinc-700 dark:hover:bg-zinc-800 transition-all"

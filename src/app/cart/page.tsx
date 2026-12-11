@@ -3,9 +3,8 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useCart } from "@/lib/cart-context"
-import { useProviderSpace } from "@/lib/provider-context"
+import { useUserAuth } from "@/lib/user-auth-context"
 import type { QuoteData } from "@/lib/types"
-import { resolvePaymentDestination } from "@/lib/commission"
 import { formatPrice, formatPriceFC } from "@/lib/utils"
 import { categoryName, paymentMethods } from "@/lib/data"
 import { Button } from "@/components/ui/button"
@@ -47,14 +46,7 @@ export default function CartPage() {
     generateQuote,
     checkoutCart,
   } = useCart()
-  const { accounts } = useProviderSpace()
-
-  // Compte de réception de chaque prestataire (fourni lors de son inscription) :
-  // l'acompte de chaque prestation est versé directement dessus.
-  const payoutFor = (providerName: string) =>
-    resolvePaymentDestination(
-      accounts.find((a) => a.name.toLowerCase() === providerName.toLowerCase())
-    )
+  const { user } = useUserAuth()
 
   // Checkout modal
   const [showCheckout, setShowCheckout] = useState(false)
@@ -71,7 +63,7 @@ export default function CartPage() {
   const [orderLoading, setOrderLoading] = useState(false)
   const [actionError, setActionError] = useState("")
   const [showInvoice, setShowInvoice] = useState(false)
-  const [invoiceNumber] = useState("FACT-2026-4821")
+
 
   // Quick sync all items to a single date
   const [syncDate, setSyncDate] = useState(format(addDays(new Date(), 14), "yyyy-MM-dd"))
@@ -134,8 +126,8 @@ export default function CartPage() {
       `Services réservés (${itemCount}) : ` +
       items.map((i) => `\n- ${i.service.name} (${formatPrice(i.service.price)})`).join("") +
       `\n\n*Total* : ${formatPrice(totalUSD)} (≈ ${formatPriceFC(totalUSD)})\n` +
-      `*Acompte 50% Mobile Money* : ${formatPrice(depositUSD)}\n` +
-      `*Solde le jour J* : ${formatPrice(balanceUSD)}\n` +
+      `*Acompte demandé (non payé)* : ${formatPrice(depositUSD)}\n` +
+      `*Solde estimatif* : ${formatPrice(balanceUSD)}\n` +
       `Réf. Smart Booking RDC`
 
     const url = `https://wa.me/?text=${encodeURIComponent(text)}`
@@ -149,9 +141,9 @@ export default function CartPage() {
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
             <CheckCircle2 className="h-10 w-10" />
           </div>
-          <h2 className="mt-5 text-2xl font-bold tracking-tight">Réservation confirmée ! 🎉</h2>
+          <h2 className="mt-5 text-2xl font-bold tracking-tight">Demandes de réservation envoyées</h2>
           <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-            Votre pack cérémonie de <strong>{itemCount || "plusieurs"} prestations</strong> a été envoyé aux prestataires. Vous recevrez une confirmation et le numéro de paiement de chaque prestataire pour verser directement les acomptes ({paymentMethod}).
+            Votre pack de <strong>{itemCount || "plusieurs"} prestations</strong> est en attente. L&apos;acompte affiché est un montant demandé, pas un paiement reçu. N&apos;envoyez pas d&apos;argent sur des coordonnées non validées ; la réservation ne sera confirmée qu&apos;après vérification manuelle.
           </p>
           <div className="mt-6 flex flex-col gap-2">
             <Link href="/bookings">
@@ -191,7 +183,7 @@ export default function CartPage() {
                 <FileText className="h-4 w-4 text-amber-600" /> Générer le Devis Pro-forma
               </Button>
               <Button variant="outline" size="sm" onClick={() => setShowInvoice(true)} className="gap-2">
-                <Receipt className="h-4 w-4 text-emerald-600" /> Facture d&apos;acompte
+                <Receipt className="h-4 w-4 text-emerald-600" /> Aperçu acompte (non payé)
               </Button>
               <Button variant="ghost" size="sm" onClick={clearCart} className="text-red-600 hover:bg-red-50 text-xs">
                 Vider le panier
@@ -377,7 +369,7 @@ export default function CartPage() {
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Solde sur place le jour J</span>
+                      <span className="text-zinc-500">Solde estimatif (50%)</span>
                       <span className="font-medium">
                         {formatPrice(balanceUSD)} · {formatPriceFC(balanceUSD)}
                       </span>
@@ -389,16 +381,20 @@ export default function CartPage() {
                 <div className="mt-6 space-y-2">
                   <Button
                     onClick={() => setShowCheckout(true)}
-                    className="w-full gap-2 bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-600 hover:to-red-600 text-sm font-semibold"
+                    disabled={user?.role !== "customer"}
+                    className="w-full gap-2 bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-600 hover:to-red-600 text-sm font-semibold disabled:opacity-50"
                     size="lg"
                   >
-                    <ShieldCheck className="h-4 w-4" /> Valider la réservation du pack
+                    <ShieldCheck className="h-4 w-4" /> Envoyer les demandes de réservation
                   </Button>
+                  {user?.role !== "customer" && (
+                    <p className="text-center text-xs text-zinc-500">Connectez-vous avec un compte client pour enregistrer vos demandes. <Link href="/compte" className="font-semibold underline">Se connecter</Link></p>
+                  )}
 
                   <Button
                     variant="outline"
                     onClick={() => void handleOpenQuote()}
-                    disabled={quoteLoading}
+                    disabled={quoteLoading || user?.role !== "customer"}
                     className="w-full gap-2 text-xs font-semibold disabled:opacity-60"
                   >
                     <FileText className="h-4 w-4 text-amber-600" />
@@ -419,7 +415,7 @@ export default function CartPage() {
                     <Smartphone className="h-3 w-3" /> M-Pesa · Orange · Airtel
                   </span>
                   <span>•</span>
-                  <span>Devis certifié Smart Booking</span>
+                  <span>Estimation indicative — paiement non reçu</span>
                 </div>
               </div>
             </div>
@@ -498,7 +494,7 @@ export default function CartPage() {
                 {/* Mode de paiement */}
                 <div>
                   <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
-                    Mode de règlement de l&apos;acompte (Mobile Money RDC)
+                    Moyen de paiement souhaité (indicatif)
                   </label>
                   <div className="grid grid-cols-3 gap-2">
                     {paymentMethods.map((pm) => (
@@ -521,13 +517,13 @@ export default function CartPage() {
                 {/* Synthèse acompte */}
                 <div className="rounded-2xl bg-amber-50 p-4 text-xs dark:bg-amber-950/30">
                   <div className="flex justify-between font-bold">
-                    <span>Acompte à régler ({paymentMethod}) :</span>
+                    <span>Acompte demandé ({paymentMethod}) :</span>
                     <span className="text-emerald-700 dark:text-emerald-400">
                       {formatPrice(depositUSD)} (≈ {formatPriceFC(depositUSD)})
                     </span>
                   </div>
                   <p className="mt-1 text-zinc-600 dark:text-zinc-400">
-                    Chaque acompte est versé directement sur le numéro de paiement du prestataire concerné. Le solde restant ({formatPrice(balanceUSD)}) sera réglé sur place le jour de la cérémonie.
+                    Aucun paiement n&apos;est encaissé à cette étape. Attendez les instructions de paiement vérifiées avant tout transfert. Le solde estimatif est de {formatPrice(balanceUSD)}.
                   </p>
                 </div>
               </div>
@@ -652,7 +648,7 @@ export default function CartPage() {
                       <span>{formatPrice(quoteModal.total)} ({formatPriceFC(quoteModal.total)})</span>
                     </div>
                     <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
-                      <span>Acompte Mobile Money (50%) :</span>
+                      <span>Acompte demandé (50%, non payé) :</span>
                       <span>{formatPrice(quoteModal.deposit)}</span>
                     </div>
                     <div className="flex justify-between text-zinc-500">
@@ -666,12 +662,12 @@ export default function CartPage() {
                 <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/40 flex flex-wrap items-center justify-between gap-4 text-[11px] text-zinc-500">
                   <div>
                     <div className="font-bold text-zinc-700 dark:text-zinc-300">Conditions de règlement :</div>
-                    <div>Acompte de 50% via M-Pesa, Orange Money ou Airtel Money dès validation.</div>
+                    <div>Acompte indicatif de 50%. Aucun paiement n&apos;est encaissé ici ; attendez des instructions vérifiées avant tout transfert.</div>
                     <div>Annulation sans frais jusqu&apos;à 72h avant l&apos;événement. Taux indicatif 1 USD ≈ 2 850 FC.</div>
                   </div>
                   <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-center text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
-                    <div className="text-[10px] font-bold uppercase tracking-wider">CERTIFIÉ CONFORME</div>
-                    <div className="text-xs font-black">✦ SMART BOOKING RDC ✦</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider">APERÇU NON PAYÉ</div>
+                    <div className="text-xs font-black">DEVIS INDICATIF</div>
                   </div>
                 </div>
               </div>
@@ -679,75 +675,51 @@ export default function CartPage() {
           </div>
         )}
 
-        {/* MODAL FACTURE D'ACOMPTE */}
+        {/* APERÇU INDICATIF — ce document n'est pas une facture ni une preuve de paiement. */}
         {showInvoice && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm overflow-y-auto animate-in fade-in">
             <div className="relative max-w-2xl w-full rounded-[28px] bg-white p-6 sm:p-8 text-zinc-900 shadow-2xl dark:bg-zinc-900 dark:text-zinc-100 my-8">
               <div className="flex items-center justify-between border-b border-zinc-200 pb-4 dark:border-zinc-800">
                 <div className="flex items-center gap-2">
-                  <Receipt className="h-5 w-5 text-emerald-600" />
-                  <h3 className="font-bold text-lg">Facture Proforma d&apos;acompte</h3>
+                  <Receipt className="h-5 w-5 text-amber-600" />
+                  <h3 className="font-bold text-lg">Aperçu d&apos;acompte — non payé</h3>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button size="sm" onClick={handlePrint} className="gap-1 text-xs">
-                    <Printer className="h-3.5 w-3.5" /> Imprimer
-                  </Button>
-                  <button onClick={() => setShowInvoice(false)} className="rounded-full p-1 text-zinc-400">
-                    <X className="h-5 w-5" />
-                  </button>
+                  <Button size="sm" onClick={handlePrint} className="gap-1 text-xs"><Printer className="h-3.5 w-3.5" /> Imprimer</Button>
+                  <button onClick={() => setShowInvoice(false)} className="rounded-full p-1 text-zinc-400" aria-label="Fermer"><X className="h-5 w-5" /></button>
                 </div>
               </div>
 
               <div className="mt-5 space-y-4 text-xs">
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-2">
                   <div>
-                    <div className="font-mono text-sm font-bold">{invoiceNumber}</div>
-                    <div className="text-zinc-500">Émise le {format(new Date(), "d MMMM yyyy", { locale: fr })}</div>
+                    <div className="font-semibold">Smart Booking RDC — estimation</div>
+                    <div className="text-zinc-500">Document indicatif, non émis comme facture.</div>
                   </div>
-                  <div className="text-right">
-                    <div className="font-bold">Smart Booking RDC SARL</div>
-                    <div className="text-zinc-500">Boulevard du 30 Juin, Gombe, Kinshasa</div>
-                  </div>
+                  <div className="text-right text-zinc-500">Préparé le {format(new Date(), "d MMMM yyyy", { locale: fr })}</div>
                 </div>
 
                 <div className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
-                  <div className="font-bold mb-2">Détail des acomptes à verser directement à chaque prestataire :</div>
+                  <div className="font-bold mb-2">Acomptes demandés (aucun paiement enregistré)</div>
                   <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                    {items.map((i) => {
-                      const dest = payoutFor(i.service.provider.name)
-                      return (
-                        <div key={i.id} className="py-2 flex justify-between gap-3">
-                          <div>
-                            <div>{i.service.name} ({i.service.provider.name})</div>
-                            <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">
-                              → {dest.method ?? "Mobile Money"} {dest.number ? `: ${dest.number}` : ": numéro communiqué après confirmation"}
-                            </div>
-                          </div>
-                          <span className="font-bold shrink-0">{formatPrice(Math.round(i.service.price * 0.5))}</span>
+                    {items.map((item) => (
+                      <div key={item.id} className="py-2 flex justify-between gap-3">
+                        <div>
+                          <div>{item.service.name} · {item.service.provider.name}</div>
+                          <div className="text-[11px] text-zinc-500">Moyen sélectionné : {paymentMethod} · en attente d&apos;instructions vérifiées</div>
                         </div>
-                      )
-                    })}
+                        <span className="font-bold shrink-0">{formatPrice(Math.round(item.service.price * 0.5))}</span>
+                      </div>
+                    ))}
                   </div>
-                  <div className="mt-3 border-t border-zinc-200 pt-2 flex justify-between font-bold text-sm text-emerald-600">
-                    <span>Total acompte Mobile Money :</span>
+                  <div className="mt-3 border-t border-zinc-200 pt-2 flex justify-between font-bold text-sm">
+                    <span>Total demandé (non payé)</span>
                     <span>{formatPrice(depositUSD)} (≈ {formatPriceFC(depositUSD)})</span>
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-emerald-50 p-4 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300">
-                  <div className="font-bold mb-1">Paiement direct aux prestataires :</div>
-                  {Array.from(new Set(items.map((i) => i.service.provider.name))).map((providerName) => {
-                    const dest = payoutFor(providerName)
-                    return (
-                      <div key={providerName}>
-                        • {providerName} :{" "}
-                        <strong>
-                          {dest.method ?? "Mobile Money"}
-                          {dest.number ? ` — ${dest.number}` : " — numéro communiqué après confirmation"}
-                        </strong>
-                      </div>
-                    )
-                  })}
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+                  Aucun paiement n&apos;a été effectué par Smart Booking. N&apos;envoyez pas d&apos;argent à partir de cet aperçu. La demande reste en attente jusqu&apos;à vérification manuelle.
                 </div>
               </div>
             </div>

@@ -2,17 +2,15 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { useProviderSpace } from "@/lib/provider-context"
 import { categories, cities, paymentMethods } from "@/lib/data"
 import {
-  BadgeCheck,
-  Star,
   MapPin,
   Briefcase,
   CalendarCheck,
   ShieldCheck,
   Wallet,
-  ArrowRight,
   Check,
   UserPlus,
   LogIn,
@@ -27,7 +25,7 @@ import { Button } from "@/components/ui/button"
 
 export default function ProviderLoginPage() {
   const router = useRouter()
-  const { session, mounted, login, registerProvider, accounts } = useProviderSpace()
+  const { session, mounted, registerProvider } = useProviderSpace()
 
   const [activeTab, setActiveTab] = useState<"register" | "login">("register")
 
@@ -37,6 +35,7 @@ export default function ProviderLoginPage() {
   const [phone, setPhone] = useState("+243 ")
   const [whatsapp, setWhatsapp] = useState("+243 ")
   const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
   const [city, setCity] = useState("Kinshasa")
   const [location, setLocation] = useState("")
   const [category, setCategory] = useState("salles")
@@ -46,10 +45,8 @@ export default function ProviderLoginPage() {
   const [payoutMethod, setPayoutMethod] = useState("M-Pesa")
   const [payoutNumber, setPayoutNumber] = useState("")
   const [regError, setRegError] = useState("")
+  const [regNotice, setRegNotice] = useState("")
   const [submitting, setSubmitting] = useState(false)
-
-  // Formulaire de connexion
-  const [loginSearch, setLoginSearch] = useState("")
 
   useEffect(() => {
     if (mounted && session) router.replace("/provider/dashboard")
@@ -60,24 +57,21 @@ export default function ProviderLoginPage() {
     if (!name.trim()) return setRegError("Veuillez indiquer le nom commercial ou de votre entreprise.")
     if (!contactPerson.trim()) return setRegError("Veuillez indiquer le nom du responsable.")
     if (phone.trim().length < 8) return setRegError("Veuillez saisir un numéro de téléphone valide.")
-    if (payoutNumber.trim().length < 6)
-      return setRegError("Veuillez saisir le numéro de paiement ou le compte sur lequel les clients vous paieront.")
-
-    // Vérifier si le nom existe déjà (contrôle aussi côté base — contrainte unique)
-    const exists = accounts.some((a) => a.name.toLowerCase() === name.trim().toLowerCase())
-    if (exists) {
-      return setRegError("Un compte avec ce nom d'établissement existe déjà. Veuillez vous connecter.")
-    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setRegError("Veuillez saisir une adresse e-mail valide.")
+    if (password.length < 8) return setRegError("Le mot de passe doit contenir au moins 8 caractères.")
+    if (payoutNumber.trim().length < 6) return setRegError("Veuillez saisir un numéro Mobile Money valide pour les retraits.")
 
     setRegError("")
+    setRegNotice("")
     setSubmitting(true)
     try {
-      await registerProvider({
+      const result = await registerProvider({
         name: name.trim(),
         contactPerson: contactPerson.trim(),
         phone: phone.trim(),
         whatsapp: whatsapp.trim() || phone.trim(),
-        email: email.trim() || `${name.toLowerCase().replace(/\s+/g, "")}@example.cd`,
+        email: email.trim().toLowerCase(),
+        password,
         city,
         location: location.trim() || "Centre-ville",
         category,
@@ -89,6 +83,15 @@ export default function ProviderLoginPage() {
         payoutMethod,
         payoutNumber: payoutNumber.trim(),
       })
+      setPassword("")
+      if (result.needsConfirmation) {
+        setRegNotice("Si l'inscription est acceptée, consultez votre messagerie pour confirmer votre adresse. Vous pourrez ensuite vous connecter avec ce compte.")
+        return
+      }
+      if (!result.account) {
+        setRegNotice("Votre demande a été reçue. Consultez votre messagerie pour les prochaines étapes.")
+        return
+      }
       router.push("/provider/dashboard")
     } catch (err) {
       setRegError(err instanceof Error ? err.message : "Erreur lors de l'inscription. Réessayez.")
@@ -97,22 +100,10 @@ export default function ProviderLoginPage() {
     }
   }
 
-  const handleSelectLogin = (providerName: string) => {
-    login(providerName)
-    router.push("/provider/dashboard")
-  }
-
-  const filteredAccounts = accounts.filter(
-    (a) =>
-      !loginSearch ||
-      a.name.toLowerCase().includes(loginSearch.toLowerCase()) ||
-      a.city.toLowerCase().includes(loginSearch.toLowerCase()) ||
-      a.contactPerson.toLowerCase().includes(loginSearch.toLowerCase())
-  )
-
   return (
     <div className="min-h-screen bg-[#fcfcf9] dark:bg-zinc-950">
       {/* Hero */}
+      <div className="bg-amber-100 px-5 py-3 text-center text-sm text-amber-950">Comptes sécurisés par e-mail et mot de passe. Toute inscription prestataire est soumise à validation.</div>
       <div className="relative overflow-hidden bg-zinc-900 py-12 text-white dark:bg-zinc-800 sm:py-16">
         <div className="absolute inset-0 -z-0 opacity-20">
           <img src="/images/band-1.jpg" alt="" className="h-full w-full object-cover" />
@@ -129,7 +120,7 @@ export default function ProviderLoginPage() {
               </span>
             </h1>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-white/70 sm:text-base">
-              Inscrivez votre établissement, soumettez vos prestations à notre équipe de modération, créez des affiches promotionnelles percutantes et encaissez vos acomptes en Mobile Money.
+              Inscrivez votre établissement, soumettez vos prestations à modération, gérez vos réservations et renseignez vos coordonnées de retrait Mobile Money.
             </p>
 
             <div className="mt-8 grid grid-cols-1 gap-3 text-left sm:grid-cols-3">
@@ -141,8 +132,8 @@ export default function ProviderLoginPage() {
                 },
                 {
                   icon: Wallet,
-                  title: "Paiements directs garantis",
-                  desc: "Acompte de 50% versé directement sur votre numéro de paiement (M-Pesa, Orange, Airtel) avant la date.",
+                  title: "Suivi des paiements",
+                  desc: "Indiquez vos coordonnées Mobile Money pour les retraits. Les réservations restent en attente tant que le paiement n'est pas vérifié."
                 },
                 {
                   icon: ShieldCheck,
@@ -210,6 +201,7 @@ export default function ProviderLoginPage() {
                 <span>{regError}</span>
               </div>
             )}
+            {regNotice && <p role="status" className="mb-6 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">{regNotice}</p>}
 
             <form onSubmit={(e) => void handleRegister(e)} className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -282,7 +274,7 @@ export default function ProviderLoginPage() {
 
                 <div>
                   <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                    Adresse Email
+                    Adresse e-mail du compte *
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
@@ -291,9 +283,26 @@ export default function ProviderLoginPage() {
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="contact@monentreprise.cd"
                       type="email"
+                      autoComplete="email"
+                      required
                       className="w-full rounded-2xl border border-zinc-200 bg-zinc-50 py-2.5 pl-10 pr-4 text-xs font-medium focus:border-amber-500 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">
+                    Mot de passe (8 caractères minimum) *
+                  </label>
+                  <input
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    type="password"
+                    minLength={8}
+                    autoComplete="new-password"
+                    required
+                    className="w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-medium focus:border-amber-500 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
+                  />
                 </div>
               </div>
 
@@ -375,14 +384,13 @@ export default function ProviderLoginPage() {
                 </div>
               </div>
 
-              {/* Compte de réception des paiements clients */}
+              {/* Coordonnées de retrait Mobile Money */}
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 dark:border-emerald-900/40 dark:bg-emerald-950/20">
                 <div className="flex items-center gap-2 font-bold text-emerald-800 dark:text-emerald-300 text-xs">
-                  <Wallet className="h-4 w-4" /> Compte de réception des paiements *
+                  <Wallet className="h-4 w-4" /> Coordonnées Mobile Money pour les retraits *
                 </div>
                 <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                  Les paiements des clients (acomptes et soldes) seront versés <strong>directement</strong> sur ce
-                  numéro ou ce compte. Il sera communiqué au client au moment du règlement.
+                  Ces coordonnées servent uniquement aux demandes de retrait et restent privées. Aucun paiement client n&apos;est encaissé ou vérifié automatiquement par la plateforme.
                 </p>
                 <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -408,7 +416,7 @@ export default function ProviderLoginPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                      Numéro de paiement / N° de compte *
+                      Numéro Mobile Money *
                     </label>
                     <div className="relative">
                       <Smartphone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
@@ -462,75 +470,12 @@ export default function ProviderLoginPage() {
           </div>
         )}
 
-        {/* TAB 2 : CONNEXION PRESTATAIRE EXISTANT */}
+        {/* La sélection par nom ne constitue pas une authentification. */}
         {activeTab === "login" && (
-          <div className="space-y-6">
-            <div className="text-center max-w-lg mx-auto">
-              <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-                🔐 Connexion Espace Prestataire
-              </div>
-              <h2 className="mt-3 text-2xl font-bold tracking-tight">Accédez à votre compte</h2>
-              <p className="mt-1 text-xs text-zinc-500">
-                Sélectionnez votre compte dans la liste ci-dessous pour gérer vos prestations, consulter vos demandes, faire vos affiches et voir vos rapports.
-              </p>
-            </div>
-
-            <div className="relative max-w-md mx-auto">
-              <input
-                value={loginSearch}
-                onChange={(e) => setLoginSearch(e.target.value)}
-                placeholder="Rechercher par nom de prestataire ou ville…"
-                className="w-full rounded-full border border-zinc-200 bg-white py-2.5 px-4 text-xs font-medium focus:border-amber-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredAccounts.map((provider) => (
-                <button
-                  key={provider.name}
-                  onClick={() => handleSelectLogin(provider.name)}
-                  className="group flex items-center gap-3 rounded-[20px] border border-zinc-200 bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 to-red-500 text-base font-bold text-white">
-                    {provider.name.charAt(0)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-sm font-bold">{provider.name}</span>
-                      {provider.verified && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" />}
-                    </div>
-                    <div className="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-500">
-                      <span className="flex items-center gap-0.5">
-                        <MapPin className="h-3 w-3" /> {provider.city}
-                      </span>
-                      <span className="flex items-center gap-0.5">
-                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" /> {provider.rating.toFixed(1)}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center gap-1 text-[10px]">
-                      <span
-                        className={`rounded-full px-2 py-0.5 font-bold ${
-                          provider.status === "approved"
-                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                            : provider.status === "pending"
-                            ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                            : "bg-red-100 text-red-800"
-                        }`}
-                      >
-                        {provider.status === "approved"
-                          ? "✓ Approuvé"
-                          : provider.status === "pending"
-                          ? "🟡 En attente admin"
-                          : "Suspendu"}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 group-hover:bg-zinc-900 group-hover:text-white dark:bg-zinc-800">
-                    <ArrowRight className="h-4 w-4" />
-                  </span>
-                </button>
-              ))}
-            </div>
+          <div className="mx-auto max-w-lg space-y-4 text-center">
+            <h2 className="text-2xl font-bold">Connexion sécurisée</h2>
+            <p className="text-sm text-zinc-600">Connectez-vous avec l&apos;adresse e-mail et le mot de passe de votre compte prestataire.</p>
+            <Link href="/compte" className="inline-block rounded-full bg-zinc-900 px-6 py-3 text-sm font-semibold text-white">Accéder à mon compte</Link>
           </div>
         )}
       </div>

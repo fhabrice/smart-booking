@@ -25,7 +25,7 @@ import {
 } from "lucide-react"
 
 export default function ProviderProfilePage() {
-  const { session, currentAccount, updateProfile, updateAccount } = useProviderSpace()
+  const { session, currentAccount, updateProfile } = useProviderSpace()
   const { bookings } = useBookings()
   const providerServices = useProviderServices(session ?? "")
   const savedProfile = useProviderProfile(session)
@@ -37,6 +37,8 @@ export default function ProviderProfilePage() {
   const [payoutMethod, setPayoutMethod] = useState("M-Pesa")
   const [payoutNumber, setPayoutNumber] = useState("")
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState("")
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -52,37 +54,39 @@ export default function ProviderProfilePage() {
 
   const myBookings = bookings.filter((b) => b.providerName === session && b.status !== "cancelled")
   const volume = myBookings.reduce((sum, b) => sum + b.price, 0)
-  const identity =
-    providerServices[0]?.provider ?? { name: session, verified: true, experience: "Prestataire", rating: 4.9 }
+  const identity = providerServices[0]?.provider ?? {
+    name: session,
+    verified: currentAccount?.verified ?? false,
+    experience: currentAccount?.experience ?? "Prestataire",
+    rating: currentAccount?.rating ?? 0,
+  }
 
-  const handleSave = () => {
-    updateProfile(session, {
-      phone: phone.trim() || undefined,
-      whatsapp: whatsapp.trim() || undefined,
-      email: email.trim() || undefined,
-      bio: bio.trim() || undefined,
-      payoutMethod,
-      payoutNumber: payoutNumber.trim() || undefined,
-    })
-    // Met à jour aussi le compte officiel : c'est lui qui sert au routage
-    // des paiements clients vers le numéro / compte du prestataire.
-    updateAccount(session, {
-      phone: phone.trim() || currentAccount?.phone || "",
-      whatsapp: whatsapp.trim() || currentAccount?.whatsapp || "",
-      email: email.trim() || currentAccount?.email || "",
-      bio: bio.trim() || currentAccount?.bio || "",
-      payoutMethod,
-      payoutNumber: payoutNumber.trim() || undefined,
-    })
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2500)
+  const handleSave = async () => {
+    setSaving(true)
+    setSaveError("")
+    try {
+      await updateProfile(session, {
+        phone: phone.trim() || undefined,
+        whatsapp: whatsapp.trim() || undefined,
+        email: email.trim() || undefined,
+        bio: bio.trim() || undefined,
+        payoutMethod,
+        payoutNumber: payoutNumber.trim() || undefined,
+      })
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2500)
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Enregistrement impossible.")
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Profil & paiements</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Profil & retraits</h1>
           <p className="mt-1 text-sm text-zinc-500">
             Vos coordonnées sont transmises aux clients après confirmation d&apos;une réservation.
           </p>
@@ -99,7 +103,7 @@ export default function ProviderProfilePage() {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-xl font-bold">{session}</h2>
-                <BadgeCheck className="h-5 w-5 text-emerald-400" />
+                {currentAccount?.verified && <BadgeCheck className="h-5 w-5 text-emerald-400" />}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/60">
                 <span className="flex items-center gap-1">
@@ -191,11 +195,10 @@ export default function ProviderProfilePage() {
         <section className="grid content-start gap-6">
           <div className="rounded-[24px] border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
             <h3 className="flex items-center gap-2 font-semibold">
-              <Wallet className="h-4 w-4 text-zinc-400" /> Compte de réception des paiements
+              <Wallet className="h-4 w-4 text-zinc-400" /> Coordonnées pour les retraits
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-              Les paiements des clients (acompte de 50% et solde) sont versés directement sur le compte
-              ci-dessous. Il est communiqué au client au moment du règlement : gardez-le à jour.
+              Ces coordonnées servent à traiter une demande de retrait après vérification manuelle. Le site ne collecte ni ne transfère automatiquement les paiements des clients.
             </p>
             <div className="mt-4 grid grid-cols-3 gap-2">
               {paymentMethods.map((method) => (
@@ -216,7 +219,7 @@ export default function ProviderProfilePage() {
               ))}
             </div>
             <div className="mt-4">
-              <label className="text-xs font-semibold text-zinc-500">Numéro / compte de réception</label>
+              <label className="text-xs font-semibold text-zinc-500">Numéro / compte Mobile Money pour les retraits</label>
               <input
                 value={payoutNumber}
                 onChange={(e) => setPayoutNumber(e.target.value)}
@@ -226,31 +229,22 @@ export default function ProviderProfilePage() {
             </div>
           </div>
 
-          <div className="rounded-[24px] border border-emerald-200 bg-emerald-50/60 p-6 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+          <div className="rounded-[24px] border border-zinc-200 bg-zinc-50 p-6 dark:border-zinc-800 dark:bg-zinc-900">
             <h3 className="flex items-center gap-2 font-semibold">
-              <Check className="h-4 w-4 text-emerald-500" /> Vérification du compte
+              <Check className="h-4 w-4 text-zinc-500" /> Statut du compte
             </h3>
-            <ul className="mt-3 grid gap-2 text-sm text-zinc-600 dark:text-zinc-400">
-              {[
-                "Identité et registre de commerce vérifiés",
-                "Numéro Mobile Money confirmé",
-                "Au moins 1 prestation publiée",
-                "Délai de réponse inférieur à 2h",
-              ].map((item) => (
-                <li key={item} className="flex items-center gap-2">
-                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
-                    <Check className="h-2.5 w-2.5" />
-                  </span>
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-emerald-700 dark:text-emerald-400">
-              ✓ Compte vérifié — le badge « Prestataire vérifié » rassure vos clients.
+            <p className="mt-3 text-sm font-semibold">
+              {currentAccount?.status === "approved" ? "Compte approuvé" : currentAccount?.status === "suspended" ? "Compte suspendu" : "Dossier en attente de validation"}
             </p>
+            <p className="mt-2 text-xs leading-relaxed text-zinc-500">
+              Les informations et documents sont examinés manuellement par l&apos;administration. Aucun contrôle d&apos;identité ou de numéro Mobile Money n&apos;est réalisé automatiquement.
+            </p>
+            {currentAccount?.adminNotes && <p className="mt-3 text-xs text-amber-800 dark:text-amber-300">Note de l&apos;administration : {currentAccount.adminNotes}</p>}
           </div>
         </section>
       </div>
+
+      {saveError && <p role="alert" className="mt-4 text-sm text-red-700">{saveError}</p>}
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <Link
@@ -259,8 +253,10 @@ export default function ProviderProfilePage() {
         >
           <ArrowLeft className="h-4 w-4" /> Retour au tableau de bord
         </Link>
-        <Button onClick={handleSave} className="gap-2 bg-gradient-to-r from-amber-500 to-red-500">
-          {saved ? (
+        <Button disabled={saving} onClick={() => void handleSave()} className="gap-2 bg-gradient-to-r from-amber-500 to-red-500 disabled:opacity-60">
+          {saving ? (
+            "Enregistrement…"
+          ) : saved ? (
             <>
               <Check className="h-4 w-4" /> Enregistré ✓
             </>

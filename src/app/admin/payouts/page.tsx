@@ -15,12 +15,6 @@ import {
 } from "lucide-react"
 import { format } from "date-fns"
 
-function createPayoutRef(method: string): string {
-  const prefix = method === "M-Pesa" ? "MPESA" : method === "Orange Money" ? "OM" : "AIRTEL"
-  const code = Date.now().toString().slice(-6)
-  return `${prefix}-${code}-RDC`
-}
-
 export default function AdminPayoutsPage() {
   const { payoutRequests, processPayout, rejectPayout } = useProviderSpace()
 
@@ -31,6 +25,8 @@ export default function AdminPayoutsPage() {
   // Modal Validation Virement
   const [validatingPayoutId, setValidatingPayoutId] = useState<string | null>(null)
   const [transactionRefInput, setTransactionRefInput] = useState("")
+  const [processingPayout, setProcessingPayout] = useState(false)
+  const [actionError, setActionError] = useState("")
 
   // Modal Rejet
   const [rejectingPayoutId, setRejectingPayoutId] = useState<string | null>(null)
@@ -67,16 +63,26 @@ export default function AdminPayoutsPage() {
   const totalPending = pendingPayouts.reduce((sum, p) => sum + p.amountUSD, 0)
 
   // Actions
-  const handleStartValidation = (payoutId: string, method: string) => {
+  const handleStartValidation = (payoutId: string) => {
     setValidatingPayoutId(payoutId)
-    setTransactionRefInput(createPayoutRef(method))
+    setTransactionRefInput("")
+    setActionError("")
   }
 
-  const handleConfirmValidation = (payoutId: string) => {
-    if (!transactionRefInput.trim()) return
-    processPayout(payoutId, transactionRefInput.trim())
-    setValidatingPayoutId(null)
-    setTransactionRefInput("")
+  const handleConfirmValidation = async (payoutId: string) => {
+    const reference = transactionRefInput.trim()
+    if (reference.length < 3) return
+    setProcessingPayout(true)
+    setActionError("")
+    try {
+      await processPayout(payoutId, reference)
+      setValidatingPayoutId(null)
+      setTransactionRefInput("")
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Le virement n'a pas pu être enregistré.")
+    } finally {
+      setProcessingPayout(false)
+    }
   }
 
   const handleStartReject = (payoutId: string) => {
@@ -102,7 +108,7 @@ export default function AdminPayoutsPage() {
             Retraits Mobile Money
           </h1>
           <p className="mt-1 text-sm text-zinc-500">
-            Validez et exécutez les virements des acomptes aux prestataires de cérémonies (M-Pesa, Orange Money, Airtel Money).
+            Les virements sont effectués hors plateforme. Après le transfert, enregistrez la référence réelle pour marquer la demande comme traitée.
           </p>
         </div>
       </div>
@@ -334,10 +340,10 @@ export default function AdminPayoutsPage() {
                           <div className="flex items-center justify-end gap-1.5">
                             <Button
                               size="sm"
-                              onClick={() => handleStartValidation(payout.id, payout.method)}
+                              onClick={() => handleStartValidation(payout.id)}
                               className="h-7 gap-1 bg-emerald-600 hover:bg-emerald-700 text-[11px] text-white px-2.5"
                             >
-                              <Check className="h-3 w-3" /> Valider virement
+                              <Check className="h-3 w-3" /> Enregistrer le virement
                             </Button>
                             <Button
                               size="sm"
@@ -374,28 +380,29 @@ export default function AdminPayoutsPage() {
                 <CheckCircle2 className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="font-bold text-sm">Confirmer le Virement Mobile Money</h3>
+                <h3 className="font-bold text-sm">Confirmer un virement effectué</h3>
                 <p className="text-xs text-zinc-500">Saisie du code de transaction officiel</p>
               </div>
             </div>
 
             <div className="mt-4 space-y-4">
               <p className="text-xs text-zinc-600 dark:text-zinc-300">
-                Vous confirmez avoir effectué le virement des fonds vers le numéro Mobile Money du prestataire. Renseignez la référence de la transaction :
+                Ce statut ne déclenche aucun transfert. Après avoir effectué le virement hors plateforme, saisissez sa référence réelle fournie par l&apos;opérateur.
               </p>
 
               <div>
                 <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-400 mb-1">
-                  Référence Mobile Money (ex: SMS de confirmation M-Pesa / Orange)
+                  Référence réelle de la transaction (obligatoire)
                 </label>
                 <input
                   type="text"
                   required
                   value={transactionRefInput}
                   onChange={(e) => setTransactionRefInput(e.target.value)}
-                  placeholder="MPESA-123456-RDC"
+                  placeholder="Référence fournie par l&apos;opérateur"
                   className="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 text-xs font-mono font-bold focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
                 />
+                {actionError && <p role="alert" className="mt-2 text-xs text-red-700">{actionError}</p>}
               </div>
 
               <div className="flex gap-2">
@@ -409,10 +416,11 @@ export default function AdminPayoutsPage() {
                 </Button>
                 <Button
                   type="button"
-                  onClick={() => handleConfirmValidation(validatingPayoutId)}
-                  className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+                  onClick={() => void handleConfirmValidation(validatingPayoutId)}
+                  disabled={processingPayout || transactionRefInput.trim().length < 3}
+                  className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs disabled:opacity-50"
                 >
-                  Confirmer le paiement
+                  {processingPayout ? "Enregistrement…" : "Confirmer le virement effectué"}
                 </Button>
               </div>
             </div>

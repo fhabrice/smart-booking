@@ -268,7 +268,7 @@ export default function ProviderFlyersPage() {
 
       ctx.fillStyle = theme.canvasColors.subtext
       ctx.font = "22px sans-serif"
-      ctx.fillText("Acompte 50% Mobile Money • Annulation 72h", 110, footerY + (isStory ? 170 : 140))
+      ctx.fillText("Acompte indicatif • paiement à confirmer", 110, footerY + (isStory ? 170 : 140))
 
       // Bloc Contact WhatsApp
       ctx.fillStyle = "#ffffff15"
@@ -306,7 +306,7 @@ export default function ProviderFlyersPage() {
       `*${activeService?.name || session}*\n` +
       `${tagline}\n\n` +
       `💰 *Tarif Spécial* : ${formatPrice(displayPrice)} (≈ ${formatPriceFC(displayPrice)})\n` +
-      `⚡ *Acompte garanti 50%* via M-Pesa, Orange Money, Airtel Money\n` +
+      `⚡ *Acompte demandé (50%, non payé)* — paiement à confirmer manuellement\n` +
       `📍 *Ville* : ${activeService?.city || "Kinshasa"} (${activeService?.location || "Centre-ville"})\n\n` +
       `📲 Contact WhatsApp direct : ${whatsappContact}\n` +
       `Réservez en ligne sur Smart Booking RDC !`
@@ -639,7 +639,7 @@ export default function ProviderFlyersPage() {
                   {formatPrice(displayPrice)}
                 </div>
                 <div className="text-[10px] text-white/80 mt-0.5">
-                  ≈ {formatPriceFC(displayPrice)} • 50% acompte
+                  ≈ {formatPriceFC(displayPrice)} • acompte indicatif
                 </div>
               </div>
 

@@ -62,8 +62,11 @@ export interface Booking {
   time: string
   duration: number
   price: number // total USD
-  deposit: number // acompte payé USD
-  paymentMethod: string // "M-Pesa" | "Orange Money" | "Airtel Money"
+  deposit: number // acompte vérifié comme payé (USD)
+  depositDue: number // acompte demandé, sans présumer d'un paiement
+  paymentVerified: boolean
+  paymentReference?: string
+  paymentMethod: string // moyen choisi par le client ; ce n'est pas une preuve de paiement
   status: "confirmed" | "pending" | "cancelled" | "completed"
   customerName: string
   customerPhone: string

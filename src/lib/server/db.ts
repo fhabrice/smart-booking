@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from "./supabase"
+import { splitPayment } from "../commission"
 import type {
   Booking,
   CartItem,
@@ -102,6 +103,8 @@ export function rowToProvider(row: Row): ProviderAccount {
 }
 
 export function rowToBooking(row: Row): Booking {
+  const paymentVerified = Boolean(row.payment_verified ?? false)
+  const historicalDeposit = Number(row.deposit ?? 0)
   return {
     id: String(row.id),
     eventId: row.event_id ?? undefined,
@@ -113,7 +116,10 @@ export function rowToBooking(row: Row): Booking {
     time: String(row.time ?? "10:00").slice(0, 5),
     duration: Number(row.duration ?? 240),
     price: Number(row.price ?? 0),
-    deposit: Number(row.deposit ?? 0),
+    deposit: paymentVerified ? historicalDeposit : 0,
+    depositDue: Number(row.deposit_due ?? 0) || (!paymentVerified ? historicalDeposit : 0),
+    paymentVerified,
+    paymentReference: row.payment_reference ?? undefined,
     paymentMethod: row.payment_method ?? "M-Pesa",
     status: row.status ?? "pending",
     customerName: row.customer_name ?? "",
@@ -123,8 +129,6 @@ export function rowToBooking(row: Row): Booking {
     location: row.location ?? "",
     city: row.city ?? "",
     createdAt: row.created_at ?? new Date().toISOString(),
-    providerPayoutMethod: row.provider_payout_method ?? undefined,
-    providerPayoutNumber: row.provider_payout_number ?? undefined,
     platformFeeUSD: row.platform_fee != null ? Number(row.platform_fee) : undefined,
     providerNetUSD: row.provider_net != null ? Number(row.provider_net) : undefined,
   }
@@ -187,21 +191,26 @@ export function rowToPayout(row: Row): PayoutRequest {
 export async function dbListPublicServices(): Promise<Service[]> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("listPublicServices", "client indisponible")
-  const [{ data, error }, { data: suspended }] = await Promise.all([
+  const [{ data, error }, { data: unavailableProviders, error: providersError }] = await Promise.all([
     sb!
       .from("services")
       .select("*")
       .eq("admin_approval_status", "approved")
       .eq("is_deleted", false)
       .eq("paused", false)
+      .not("provider_id", "is", null)
       .order("created_at", { ascending: false }),
-    sb!.from("providers").select("name").eq("status", "suspended"),
+    sb!.from("providers").select("id, user_id, status"),
   ])
   if (error) fail("listPublicServices", error.message)
-  const suspendedNames = new Set((suspended ?? []).map((p: Row) => String(p.name).toLowerCase()))
+  if (providersError) fail("listPublicServices providers", providersError.message)
+  const unavailableIds = new Set((unavailableProviders ?? [])
+    .filter((provider: Row) => provider.status !== "approved" || !provider.user_id)
+    .map((provider: Row) => String(provider.id)))
   return (data ?? [])
+    .filter((row: Row) => !unavailableIds.has(String(row.provider_id)))
     .map(rowToService)
-    .filter((s) => !suspendedNames.has(s.provider.name.toLowerCase()))
+    .map((service) => ({ ...service, adminFeedback: undefined }))
 }
 
 /** Toutes les prestations (tous statuts, suppressions logiques incluses) — admin. */
@@ -225,6 +234,69 @@ export async function dbListProviderServices(providerName: string): Promise<Serv
     .order("created_at", { ascending: false })
   if (error) fail("listProviderServices", error.message)
   return (data ?? []).map(rowToService)
+}
+
+/** Liste les prestations à partir de l'identifiant lié à la session Auth. */
+export async function dbListProviderServicesById(providerId: string): Promise<Service[]> {
+  const sb = getSupabaseAdmin()
+  if (!sb) fail("listProviderServicesById", "client indisponible")
+  const { data, error } = await sb
+    .from("services")
+    .select("*")
+    .eq("provider_id", providerId)
+    .eq("is_deleted", false)
+    .order("created_at", { ascending: false })
+  if (error) fail("listProviderServicesById", error.message)
+  return (data ?? []).map(rowToService)
+}
+
+/** Récupère l'ID propriétaire serveur d'une prestation. */
+export async function dbGetServiceOwner(id: string): Promise<{ providerId: string | null } | null> {
+  const sb = getSupabaseAdmin()
+  if (!sb) fail("getServiceOwner", "client indisponible")
+  const { data, error } = await sb.from("services").select("provider_id").eq("id", id).maybeSingle()
+  if (error) fail("getServiceOwner", error.message)
+  return data ? { providerId: data.provider_id ? String(data.provider_id) : null } : null
+}
+
+/** Prestation réservable et compte de réception issus de la base, jamais du client. */
+export async function dbGetBookableService(id: string): Promise<{ service: Service; provider: ProviderAccount; providerUserId: string } | null> {
+  const sb = getSupabaseAdmin()
+  if (!sb) fail("getBookableService", "client indisponible")
+  const { data: service, error: serviceError } = await sb
+    .from("services")
+    .select("*")
+    .eq("id", id)
+    .eq("admin_approval_status", "approved")
+    .eq("is_deleted", false)
+    .eq("paused", false)
+    .maybeSingle()
+  if (serviceError) fail("getBookableService service", serviceError.message)
+  if (!service?.provider_id) return null
+
+  const { data: provider, error: providerError } = await sb
+    .from("providers")
+    .select("*")
+    .eq("id", service.provider_id)
+    .eq("status", "approved")
+    .maybeSingle()
+  if (providerError) fail("getBookableService provider", providerError.message)
+  // Un établissement sans compte Auth lié ne peut pas recevoir ni gérer la réservation.
+  if (!provider?.user_id) return null
+
+  const enriched = {
+    ...service,
+    provider_name: provider.name,
+    provider_avatar: provider.avatar,
+    provider_verified: provider.verified,
+    provider_experience: provider.experience,
+    provider_rating: provider.rating,
+  }
+  return {
+    service: rowToService(enriched),
+    provider: rowToProvider(provider),
+    providerUserId: String(provider.user_id),
+  }
 }
 
 export async function dbGetService(id: string): Promise<Service | null> {
@@ -342,6 +414,14 @@ export async function dbListProviders(): Promise<ProviderAccount[]> {
   return (data ?? []).map(rowToProvider)
 }
 
+export async function dbGetProviderByUserId(userId: string): Promise<ProviderAccount | null> {
+  const sb = getSupabaseAdmin()
+  if (!sb) fail("getProviderByUserId", "client indisponible")
+  const { data, error } = await sb.from("providers").select("*").eq("user_id", userId).maybeSingle()
+  if (error) fail("getProviderByUserId", error.message)
+  return data ? rowToProvider(data) : null
+}
+
 export async function dbGetProviderByName(name: string): Promise<ProviderAccount | null> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("getProviderByName", "client indisponible")
@@ -354,6 +434,7 @@ export type ProviderInsert = Partial<ProviderAccount> & {
   name: string
   contactPerson: string
   phone: string
+  userId?: string
 }
 
 export async function dbCreateProvider(account: ProviderInsert): Promise<ProviderAccount> {
@@ -362,6 +443,7 @@ export async function dbCreateProvider(account: ProviderInsert): Promise<Provide
   const { data, error } = await sb
     .from("providers")
     .insert({
+      user_id: account.userId ?? null,
       name: account.name,
       contact_person: account.contactPerson,
       phone: account.phone,
@@ -451,19 +533,56 @@ export async function dbDeleteProvider(id: string): Promise<void> {
 
 export async function dbListBookings(filter?: {
   ids?: string[]
-  providerName?: string
+  providerId?: string
+  customerUserId?: string
 }): Promise<Booking[]> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("listBookings", "client indisponible")
   let query = sb.from("bookings").select("*").order("created_at", { ascending: false })
   if (filter?.ids?.length) query = query.in("id", filter.ids)
-  if (filter?.providerName) query = query.ilike("provider_name", filter.providerName)
+  if (filter?.providerId) query = query.eq("provider_id", filter.providerId)
+  if (filter?.customerUserId) query = query.eq("customer_user_id", filter.customerUserId)
   const { data, error } = await query
   if (error) fail("listBookings", error.message)
   return (data ?? []).map(rowToBooking)
 }
 
-export type BookingInsert = Omit<Booking, "id" | "createdAt"> & { id?: string }
+/** Résout la contrepartie d'un fil de réservation après contrôle du client propriétaire. */
+export async function dbGetBookingMessageTarget(
+  bookingId: string,
+  customerUserId: string
+): Promise<{ serviceId: string | null; providerId: string; providerUserId: string; providerName: string } | null> {
+  const sb = getSupabaseAdmin()
+  if (!sb) fail("getBookingMessageTarget", "client indisponible")
+  const { data: booking, error: bookingError } = await sb
+    .from("bookings")
+    .select("service_id, provider_id, customer_user_id")
+    .eq("id", bookingId)
+    .eq("customer_user_id", customerUserId)
+    .maybeSingle()
+  if (bookingError) fail("getBookingMessageTarget booking", bookingError.message)
+  if (!booking?.provider_id) return null
+
+  const { data: provider, error: providerError } = await sb
+    .from("providers")
+    .select("id, user_id, name")
+    .eq("id", booking.provider_id)
+    .maybeSingle()
+  if (providerError) fail("getBookingMessageTarget provider", providerError.message)
+  if (!provider?.user_id) return null
+  return {
+    serviceId: booking.service_id ? String(booking.service_id) : null,
+    providerId: String(provider.id),
+    providerUserId: String(provider.user_id),
+    providerName: String(provider.name),
+  }
+}
+
+export type BookingInsert = Omit<Booking, "id" | "createdAt"> & {
+  id?: string
+  customerUserId: string
+  providerId: string
+}
 
 export async function dbCreateBooking(booking: BookingInsert): Promise<Booking> {
   const sb = getSupabaseAdmin()
@@ -472,6 +591,8 @@ export async function dbCreateBooking(booking: BookingInsert): Promise<Booking> 
     .from("bookings")
     .insert({
       id: booking.id ?? undefined,
+      customer_user_id: booking.customerUserId,
+      provider_id: booking.providerId,
       event_id: booking.eventId ?? null,
       service_id: booking.serviceId || null,
       provider_name: booking.providerName,
@@ -483,6 +604,9 @@ export async function dbCreateBooking(booking: BookingInsert): Promise<Booking> 
       duration: booking.duration,
       price: booking.price,
       deposit: booking.deposit,
+      deposit_due: booking.depositDue,
+      payment_verified: booking.paymentVerified,
+      payment_reference: booking.paymentReference ?? null,
       payment_method: booking.paymentMethod,
       status: booking.status,
       customer_name: booking.customerName,
@@ -490,8 +614,6 @@ export async function dbCreateBooking(booking: BookingInsert): Promise<Booking> 
       customer_email: booking.customerEmail ?? null,
       location: booking.location,
       city: booking.city,
-      provider_payout_method: booking.providerPayoutMethod ?? null,
-      provider_payout_number: booking.providerPayoutNumber ?? null,
       platform_fee: booking.platformFeeUSD ?? undefined,
       provider_net: booking.providerNetUSD ?? undefined,
     })
@@ -501,12 +623,44 @@ export async function dbCreateBooking(booking: BookingInsert): Promise<Booking> 
   return rowToBooking(data)
 }
 
-export async function dbUpdateBookingStatus(id: string, status: Booking["status"]): Promise<Booking> {
+export async function dbUpdateBookingStatus(
+  id: string,
+  status: Booking["status"],
+  filter?: { providerId?: string; customerUserId?: string; onlyStatuses?: Booking["status"][]; paymentVerified?: boolean },
+  verification?: { paymentReference: string }
+): Promise<Booking> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("updateBookingStatus", "client indisponible")
-  const { data, error } = await sb.from("bookings").update({ status }).eq("id", id).select("*").maybeSingle()
+  if (status === "confirmed" && !verification) throw new DbError("Une confirmation exige une vérification de paiement administrateur.")
+
+  const update: Row = { status }
+  if (verification) {
+    const { data: current, error: currentError } = await sb
+      .from("bookings")
+      .select("deposit_due, deposit")
+      .eq("id", id)
+      .maybeSingle()
+    if (currentError) fail("updateBookingStatus payment", currentError.message)
+    if (!current) throw new DbError("Réservation introuvable ou non autorisée.")
+    const amount = Number(current.deposit_due ?? 0) || Number(current.deposit ?? 0)
+    if (!Number.isFinite(amount) || amount <= 0) throw new DbError("Aucun acompte à vérifier pour cette réservation.")
+    const split = splitPayment(amount)
+    update.deposit = amount
+    update.payment_verified = true
+    update.payment_reference = verification.paymentReference
+    update.payment_verified_at = new Date().toISOString()
+    update.platform_fee = split.platformFeeUSD
+    update.provider_net = split.providerNetUSD
+  }
+
+  let query = sb.from("bookings").update(update).eq("id", id)
+  if (filter?.providerId) query = query.eq("provider_id", filter.providerId)
+  if (filter?.customerUserId) query = query.eq("customer_user_id", filter.customerUserId)
+  if (filter?.onlyStatuses?.length) query = query.in("status", filter.onlyStatuses)
+  if (filter?.paymentVerified !== undefined) query = query.eq("payment_verified", filter.paymentVerified)
+  const { data, error } = await query.select("*").maybeSingle()
   if (error) fail("updateBookingStatus", error.message)
-  if (!data) throw new DbError("Réservation introuvable.")
+  if (!data) throw new DbError("Réservation introuvable ou non autorisée.")
   return rowToBooking(data)
 }
 
@@ -514,36 +668,37 @@ export async function dbUpdateBookingStatus(id: string, status: Booking["status"
 //  CÉRÉMONIES (ceremony_events)
 // ===========================================================================
 
-export async function dbListEvents(ids: string[]): Promise<CeremonyEvent[]> {
+export async function dbListEvents(ids: string[] = [], customerUserId?: string): Promise<CeremonyEvent[]> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("listEvents", "client indisponible")
-  if (ids.length === 0) return []
-  const { data, error } = await sb
-    .from("ceremony_events")
-    .select("*")
-    .in("id", ids)
-    .order("created_at", { ascending: false })
+  if (!customerUserId) return []
+  let query = sb.from("ceremony_events").select("*").eq("customer_user_id", customerUserId)
+  if (ids.length > 0) query = query.in("id", ids)
+  const { data, error } = await query.order("created_at", { ascending: false })
   if (error) fail("listEvents", error.message)
   return (data ?? []).map(rowToEvent)
 }
 
-export async function dbGetEvent(id: string): Promise<CeremonyEvent | null> {
+export async function dbGetEvent(id: string, customerUserId?: string): Promise<CeremonyEvent | null> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("getEvent", "client indisponible")
-  const { data, error } = await sb.from("ceremony_events").select("*").eq("id", id).maybeSingle()
+  let query = sb.from("ceremony_events").select("*").eq("id", id)
+  if (customerUserId) query = query.eq("customer_user_id", customerUserId)
+  const { data, error } = await query.maybeSingle()
   if (error) fail("getEvent", error.message)
   return data ? rowToEvent(data) : null
 }
 
 export async function dbCreateEvent(
-  event: Omit<CeremonyEvent, "id" | "createdAt"> & { id?: string }
+  event: Omit<CeremonyEvent, "id" | "createdAt"> & { id?: string },
+  customerUserId: string
 ): Promise<CeremonyEvent> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("createEvent", "client indisponible")
   const { data, error } = await sb
     .from("ceremony_events")
     .insert({
-      id: event.id ?? undefined,
+      customer_user_id: customerUserId,
       type: event.type,
       title: event.title,
       date: event.date,
@@ -565,11 +720,12 @@ export async function dbCreateEvent(
 // ===========================================================================
 
 export async function dbCreateQuote(
-  quote: QuoteData & { paymentMethod?: string; sessionId?: string }
+  quote: QuoteData & { paymentMethod?: string; sessionId?: string; customerUserId: string }
 ): Promise<void> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("createQuote", "client indisponible")
   const { error } = await sb.from("quotes").insert({
+    customer_user_id: quote.customerUserId,
     quote_number: quote.quoteNumber,
     kind: "devis",
     session_id: quote.sessionId ?? null,
@@ -606,37 +762,92 @@ export async function dbCreateQuote(
 // ===========================================================================
 
 export async function dbListMessages(filter?: {
-  threadId?: string
-  threadIds?: string[]
-  providerName?: string
+  userId?: string
   adminThreads?: boolean
 }): Promise<ChatMessage[]> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("listMessages", "client indisponible")
   let query = sb.from("messages").select("*").order("created_at", { ascending: true })
-  if (filter?.threadId) query = query.eq("thread_id", filter.threadId)
-  else if (filter?.threadIds?.length) query = query.in("thread_id", filter.threadIds)
-  else if (filter?.providerName) {
-    // Fils d'un prestataire : assistance admin + conversations clients
-    query = query.or(
-      `thread_id.eq.admin-${filter.providerName},thread_id.like.cp-${filter.providerName}-%`
-    )
+  if (filter?.userId) {
+    query = query.or(`sender_user_id.eq.${filter.userId},recipient_user_id.eq.${filter.userId}`)
   } else if (filter?.adminThreads) {
     query = query.like("thread_id", "admin-%")
+  } else {
+    return []
   }
   const { data, error } = await query
   if (error) fail("listMessages", error.message)
   return (data ?? []).map(rowToMessage)
 }
 
+export async function dbGetThreadCounterparty(
+  threadId: string,
+  userId: string
+): Promise<{ userId: string | null; role: string; name: string; bookingId?: string | null; serviceId?: string | null } | null> {
+  const sb = getSupabaseAdmin()
+  if (!sb) fail("getThreadCounterparty", "client indisponible")
+  const { data, error } = await sb
+    .from("messages")
+    .select("sender_user_id, recipient_user_id, from_role, to_role, from_name, to_name, booking_id, service_id")
+    .eq("thread_id", threadId)
+    .or(`sender_user_id.eq.${userId},recipient_user_id.eq.${userId}`)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) fail("getThreadCounterparty", error.message)
+  if (!data) return null
+  if (data.sender_user_id === userId) {
+    return {
+      userId: data.recipient_user_id ?? null,
+      role: data.to_role,
+      name: data.to_name,
+      bookingId: data.booking_id ?? null,
+      serviceId: data.service_id ?? null,
+    }
+  }
+  return {
+    userId: data.sender_user_id ?? null,
+    role: data.from_role,
+    name: data.from_name,
+    bookingId: data.booking_id ?? null,
+    serviceId: data.service_id ?? null,
+  }
+}
+
+/** Retourne un prestataire Auth participant à un fil de support admin existant. */
+export async function dbGetAdminThreadProvider(
+  threadId: string
+): Promise<{ userId: string; providerName: string } | null> {
+  if (!threadId.startsWith("admin-")) return null
+  const sb = getSupabaseAdmin()
+  if (!sb) fail("getAdminThreadProvider", "client indisponible")
+  const { data, error } = await sb
+    .from("messages")
+    .select("sender_user_id, from_name, to_name, to_role")
+    .eq("thread_id", threadId)
+    .eq("from_role", "provider")
+    .not("sender_user_id", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) fail("getAdminThreadProvider", error.message)
+  if (!data?.sender_user_id) return null
+  return { userId: String(data.sender_user_id), providerName: String(data.from_name || data.to_name || "Prestataire") }
+}
+
 export async function dbCreateMessage(
-  message: Omit<ChatMessage, "id" | "createdAt">
+  message: Omit<ChatMessage, "id" | "createdAt"> & {
+    senderUserId?: string | null
+    recipientUserId?: string | null
+  }
 ): Promise<ChatMessage> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("createMessage", "client indisponible")
   const { data, error } = await sb
     .from("messages")
     .insert({
+      sender_user_id: message.senderUserId ?? null,
+      recipient_user_id: message.recipientUserId ?? null,
       thread_id: message.threadId,
       from_role: message.fromRole,
       from_name: message.fromName,
@@ -653,10 +864,11 @@ export async function dbCreateMessage(
   return rowToMessage(data)
 }
 
-export async function dbMarkThreadRead(threadId: string, role?: string): Promise<void> {
+export async function dbMarkThreadRead(threadId: string, role?: string, userId?: string): Promise<void> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("markThreadRead", "client indisponible")
   let query = sb.from("messages").update({ read: true }).eq("thread_id", threadId)
+  if (userId) query = query.eq("recipient_user_id", userId)
   if (role) query = query.eq("to_role", role)
   const { error } = await query
   if (error) fail("markThreadRead", error.message)
@@ -666,24 +878,25 @@ export async function dbMarkThreadRead(threadId: string, role?: string): Promise
 //  RETRAITS MOBILE MONEY (payout_requests)
 // ===========================================================================
 
-export async function dbListPayouts(providerName?: string): Promise<PayoutRequest[]> {
+export async function dbListPayouts(providerId?: string): Promise<PayoutRequest[]> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("listPayouts", "client indisponible")
   let query = sb.from("payout_requests").select("*").order("requested_at", { ascending: false })
-  if (providerName) query = query.ilike("provider_name", providerName)
+  if (providerId) query = query.eq("provider_id", providerId)
   const { data, error } = await query
   if (error) fail("listPayouts", error.message)
   return (data ?? []).map(rowToPayout)
 }
 
 export async function dbCreatePayout(
-  payout: Omit<PayoutRequest, "requestedAt" | "status">
+  payout: Omit<PayoutRequest, "id" | "requestedAt" | "status"> & { providerId: string }
 ): Promise<PayoutRequest> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("createPayout", "client indisponible")
   const { data, error } = await sb
     .from("payout_requests")
     .insert({
+      provider_id: payout.providerId,
       provider_name: payout.providerName,
       amount_usd: payout.amountUSD,
       amount_fc: payout.amountFC,
@@ -713,10 +926,11 @@ export async function dbUpdatePayout(
       processed_at: new Date().toISOString(),
     })
     .eq("id", id)
+    .in("status", ["pending", "processing"])
     .select("*")
     .maybeSingle()
   if (error) fail("updatePayout", error.message)
-  if (!data) throw new DbError("Demande de retrait introuvable.")
+  if (!data) throw new DbError("Demande de retrait introuvable ou déjà traitée.")
   return rowToPayout(data)
 }
 
@@ -724,13 +938,13 @@ export async function dbUpdatePayout(
 //  PANIER VISITEUR (cart_items)
 // ===========================================================================
 
-export async function dbListCartItems(sessionId: string): Promise<CartItem[]> {
+export async function dbListCartItems(userId: string): Promise<CartItem[]> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("listCartItems", "client indisponible")
   const { data, error } = await sb
     .from("cart_items")
     .select("*, services(*)")
-    .eq("session_id", sessionId)
+    .eq("user_id", userId)
     .order("created_at", { ascending: true })
   if (error) fail("listCartItems", error.message)
   return (data ?? [])
@@ -745,19 +959,20 @@ export async function dbListCartItems(sessionId: string): Promise<CartItem[]> {
     }))
 }
 
-/** Remplace intégralement le panier d'un visiteur (suppression + insertion). */
+/** Remplace uniquement le panier de l'utilisateur Auth vérifié. */
 export async function dbReplaceCartItems(
-  sessionId: string,
+  userId: string,
   items: Array<{ serviceId: string; date: string; time: string; notes?: string }>
 ): Promise<void> {
   const sb = getSupabaseAdmin()
   if (!sb) fail("replaceCartItems", "client indisponible")
-  const { error: delError } = await sb.from("cart_items").delete().eq("session_id", sessionId)
+  const { error: delError } = await sb.from("cart_items").delete().eq("user_id", userId)
   if (delError) fail("replaceCartItems:delete", delError.message)
   if (items.length === 0) return
   const { error } = await sb.from("cart_items").insert(
     items.map((i) => ({
-      session_id: sessionId,
+      user_id: userId,
+      session_id: null,
       service_id: i.serviceId,
       date: i.date,
       time: i.time,

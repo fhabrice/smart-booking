@@ -1,55 +1,81 @@
 import { NextRequest, NextResponse } from "next/server"
 import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
-import { isAdminRequest } from "@/lib/server/admin-auth"
-import { dbDeleteService, dbGetService, dbLogActivity, dbUpdateService, DbError, type ServicePatch } from "@/lib/server/db"
+import { getRequestActor, hasSameOrigin } from "@/lib/server/authorization"
+import {
+  dbDeleteService,
+  dbGetService,
+  dbGetServiceOwner,
+  dbListPublicServices,
+  dbLogActivity,
+  dbUpdateService,
+  DbError,
+  type ServicePatch,
+} from "@/lib/server/db"
 
 export const dynamic = "force-dynamic"
-
 type Params = { params: Promise<{ id: string }> }
+const PROVIDER_EDITABLE = new Set([
+  "name", "category", "description", "longDescription", "price", "priceUnit",
+  "duration", "image", "images", "city", "location", "features", "instant", "paused",
+])
 
-/** GET /api/services/[id] — détail d'une prestation. */
-export async function GET(_request: NextRequest, { params }: Params) {
+export async function GET(request: NextRequest, { params }: Params) {
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const { id } = await params
-    const service = await dbGetService(id)
-    if (!service) {
-      return NextResponse.json({ ok: false, error: "Prestation introuvable." }, { status: 404 })
+    const actor = await getRequestActor(request)
+    if (actor?.role === "admin") {
+      const service = await dbGetService(id)
+      return service ? NextResponse.json({ ok: true, data: service }) : NextResponse.json({ ok: false, error: "Prestation introuvable." }, { status: 404 })
     }
-    return NextResponse.json({ ok: true, data: service })
+    if (actor?.role === "provider" && actor.providerId) {
+      const owner = await dbGetServiceOwner(id)
+      if (owner?.providerId === actor.providerId) {
+        const service = await dbGetService(id)
+        return service ? NextResponse.json({ ok: true, data: service }) : NextResponse.json({ ok: false, error: "Prestation introuvable." }, { status: 404 })
+      }
+    }
+    const service = (await dbListPublicServices()).find((item) => item.id === id)
+    return service
+      ? NextResponse.json({ ok: true, data: service })
+      : NextResponse.json({ ok: false, error: "Prestation introuvable." }, { status: 404 })
   } catch (err) {
     const message = err instanceof DbError ? err.message : "Erreur lors du chargement."
     return NextResponse.json({ ok: false, error: message }, { status: 500 })
   }
 }
 
-/**
- * PATCH /api/services/[id] — mise à jour d'une prestation.
- * Champs « modération » (adminApprovalStatus, adminFeedback, isDeleted) :
- * réservés à l'administrateur (cookie de session admin requis).
- */
 export async function PATCH(request: NextRequest, { params }: Params) {
+  if (!hasSameOrigin(request)) return NextResponse.json({ ok: false, error: "Origine non autorisée." }, { status: 403 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
+  const actor = await getRequestActor(request)
+  if (!actor) return NextResponse.json({ ok: false, error: "Connexion requise." }, { status: 401 })
   try {
     const { id } = await params
-    const body = (await request.json()) as ServicePatch
-
-    const touchesModeration =
-      body.adminApprovalStatus !== undefined || body.adminFeedback !== undefined || body.isDeleted !== undefined
-    if (touchesModeration && !isAdminRequest(request)) {
-      return NextResponse.json({ ok: false, error: "Modération réservée à l'administrateur." }, { status: 401 })
+    const body = await request.json()
+    let patch: ServicePatch
+    if (actor.role === "admin") {
+      patch = body as ServicePatch
+    } else if (actor.role === "provider" && actor.providerId) {
+      if (actor.providerStatus === "suspended") return NextResponse.json({ ok: false, error: "Ce compte prestataire est suspendu." }, { status: 403 })
+      if (!body || typeof body !== "object" || Object.keys(body).some((key) => !PROVIDER_EDITABLE.has(key))) {
+        return NextResponse.json({ ok: false, error: "Champ non autorisé pour le prestataire." }, { status: 403 })
+      }
+      const owner = await dbGetServiceOwner(id)
+      if (!owner || owner.providerId !== actor.providerId) return NextResponse.json({ ok: false, error: "Prestation introuvable." }, { status: 404 })
+      patch = { ...(body as ServicePatch), adminApprovalStatus: "pending", adminFeedback: null }
+    } else {
+      return NextResponse.json({ ok: false, error: "Action non autorisée." }, { status: 403 })
     }
+    if (!patch || Object.keys(patch).length === 0) return NextResponse.json({ ok: false, error: "Aucun champ modifiable fourni." }, { status: 400 })
 
-    const before = await dbGetService(id)
-    const service = await dbUpdateService(id, body)
-
-    if (before && body.adminApprovalStatus && before.adminApprovalStatus !== body.adminApprovalStatus) {
+    const before = actor.role === "admin" ? await dbGetService(id) : null
+    const service = await dbUpdateService(id, patch)
+    if (actor.role === "admin" && before && patch.adminApprovalStatus && before.adminApprovalStatus !== patch.adminApprovalStatus) {
       await dbLogActivity(
-        body.adminApprovalStatus === "approved" ? "service_approve" : "service_reject",
-        body.adminApprovalStatus === "approved"
-          ? `Prestation approuvée : ${service.name}`
-          : `Prestation rejetée : ${service.name}`,
-        body.adminFeedback ?? undefined
+        patch.adminApprovalStatus === "approved" ? "service_approve" : "service_reject",
+        patch.adminApprovalStatus === "approved" ? `Prestation approuvée : ${service.name}` : `Prestation rejetée : ${service.name}`,
+        patch.adminFeedback ?? undefined,
       )
     }
     return NextResponse.json({ ok: true, data: service })
@@ -60,9 +86,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 }
 
-/** DELETE /api/services/[id] — le prestataire retire définitivement sa prestation. */
-export async function DELETE(_request: NextRequest, { params }: Params) {
+export async function DELETE(request: NextRequest, { params }: Params) {
+  if (!hasSameOrigin(request)) return NextResponse.json({ ok: false, error: "Origine non autorisée." }, { status: 403 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
+  const actor = await getRequestActor(request)
+  if (actor?.role !== "admin") return NextResponse.json({ ok: false, error: "Suppression réservée à l'administrateur." }, { status: 403 })
   try {
     const { id } = await params
     await dbDeleteService(id)

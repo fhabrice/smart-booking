@@ -14,7 +14,6 @@ import {
   X,
   Play,
   Pause,
-  Zap,
   Trash2,
   Eye,
   ShieldAlert,
@@ -129,7 +128,7 @@ export default function ProviderServicesPage() {
           .map((f) => f.trim())
           .filter(Boolean)
           .slice(0, 6),
-        instant: true,
+                        instant: false,
         custom: true,
         adminApprovalStatus: "pending", // En attente de modération admin
       })
@@ -488,16 +487,6 @@ export default function ProviderServicesPage() {
                             <Pause className="h-3 w-3 text-zinc-500" /> Mettre en pause
                           </>
                         )}
-                      </Button>
-
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 gap-1 text-xs"
-                        onClick={() => void updateService(service.id, { instant: !service.instant }).catch(() => {})}
-                      >
-                        <Zap className={cn("h-3 w-3", service.instant ? "text-amber-500" : "text-zinc-400")} />
-                        {service.instant ? "Instantanée ON" : "Instantanée OFF"}
                       </Button>
 
                       {isApproved && (

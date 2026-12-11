@@ -89,7 +89,7 @@ function ServicePageContent() {
     )
   }
 
-  const threadMessages = getClientProviderThread(service.provider.name, chatPhone || "visiteur")
+  const threadMessages = getClientProviderThread(service.provider.name, service.id)
 
   const handleAddToCart = () => {
     addItem(service, chosenDate)
@@ -282,7 +282,7 @@ function ServicePageContent() {
                   <div>
                     <div className="text-sm font-semibold">Conseil Smart Booking RDC</div>
                     <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                      Pour une cérémonie sans imprévu : réservez cette prestation au moins 3 semaines à l&apos;avance. Acompte garanti de 50% en Mobile Money (M-Pesa, Orange Money, Airtel Money), solde réglé sur place le jour J.
+                      Envoyez une demande avec un acompte indicatif de 50%. Aucun paiement n&apos;est encaissé dans l&apos;application : attendez des instructions vérifiées et confirmez le règlement manuellement avec l&apos;administration ou le prestataire.
                     </p>
                   </div>
                 </div>

@@ -1,24 +1,20 @@
 import { NextRequest, NextResponse } from "next/server"
 import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
-import { dbListCartItems, dbReplaceCartItems, DbError } from "@/lib/server/db"
+import { getRequestActor, hasSameOrigin } from "@/lib/server/authorization"
+import { dbGetBookableService, dbListCartItems, dbReplaceCartItems, DbError } from "@/lib/server/db"
 
 export const dynamic = "force-dynamic"
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/
 
-/**
- * GET /api/cart?session=<id> — panier du visiteur (prestations jointes).
- * PUT /api/cart — remplacement du panier { session, items: [{ serviceId, date, time, notes }] }.
- *
- * Le panier est stocké en base (table `cart_items`) et rattaché à un
- * identifiant de session anonyme conservé par le navigateur du visiteur.
- */
 export async function GET(request: NextRequest) {
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
+  const actor = await getRequestActor(request)
+  if (!actor?.userId || actor.role !== "customer") {
+    return NextResponse.json({ ok: false, error: "Connexion à un compte client requise pour le panier." }, { status: 401 })
+  }
   try {
-    const session = request.nextUrl.searchParams.get("session")?.trim()
-    if (!session) {
-      return NextResponse.json({ ok: false, error: "Identifiant de session manquant." }, { status: 400 })
-    }
-    return NextResponse.json({ ok: true, data: await dbListCartItems(session) })
+    return NextResponse.json({ ok: true, data: await dbListCartItems(actor.userId) })
   } catch (err) {
     const message = err instanceof DbError ? err.message : "Erreur lors du chargement du panier."
     return NextResponse.json({ ok: false, error: message }, { status: 500 })
@@ -26,24 +22,36 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+  if (!hasSameOrigin(request)) return NextResponse.json({ ok: false, error: "Origine non autorisée." }, { status: 403 })
   if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
+  const actor = await getRequestActor(request)
+  if (!actor?.userId || actor.role !== "customer") {
+    return NextResponse.json({ ok: false, error: "Connexion à un compte client requise pour le panier." }, { status: 401 })
+  }
   try {
     const body = await request.json()
-    const session = String(body?.session ?? "").trim()
-    if (!session) {
-      return NextResponse.json({ ok: false, error: "Identifiant de session manquant." }, { status: 400 })
+    const rawItems: unknown = body?.items
+    if (!Array.isArray(rawItems) || rawItems.length > 20) {
+      return NextResponse.json({ ok: false, error: "Le panier ne peut contenir que 20 prestations au maximum." }, { status: 400 })
     }
-    const items = Array.isArray(body?.items) ? body.items : []
-    const cleaned = items
-      .filter((i: Record<string, unknown>) => i?.serviceId && i?.date && i?.time)
-      .map((i: Record<string, unknown>) => ({
-        serviceId: String(i.serviceId),
-        date: String(i.date),
-        time: String(i.time),
-        notes: i.notes ? String(i.notes) : undefined,
-      }))
-    await dbReplaceCartItems(session, cleaned)
-    return NextResponse.json({ ok: true, data: await dbListCartItems(session) })
+    const cleaned: Array<{ serviceId: string; date: string; time: string; notes?: string }> = rawItems.map((rawItem: unknown) => {
+      const item = rawItem && typeof rawItem === "object" ? rawItem as Record<string, unknown> : {}
+      return {
+        serviceId: typeof item.serviceId === "string" ? item.serviceId.trim() : "",
+        date: typeof item.date === "string" ? item.date.trim() : "",
+        time: typeof item.time === "string" ? item.time.trim().slice(0, 5) : "",
+        notes: typeof item.notes === "string" ? item.notes.trim().slice(0, 500) : undefined,
+      }
+    })
+    if (cleaned.some((item) => !item.serviceId || !DATE_RE.test(item.date) || !TIME_RE.test(item.time))) {
+      return NextResponse.json({ ok: false, error: "Une prestation, une date ou une heure du panier est invalide." }, { status: 400 })
+    }
+    const bookable = await Promise.all(cleaned.map((item) => dbGetBookableService(item.serviceId)))
+    if (bookable.some((service) => !service)) {
+      return NextResponse.json({ ok: false, error: "Une prestation n'est plus disponible dans la vitrine." }, { status: 409 })
+    }
+    await dbReplaceCartItems(actor.userId, cleaned)
+    return NextResponse.json({ ok: true, data: await dbListCartItems(actor.userId) })
   } catch (err) {
     const message = err instanceof DbError ? err.message : "Erreur lors de l'enregistrement du panier."
     return NextResponse.json({ ok: false, error: message }, { status: 500 })
