@@ -157,29 +157,35 @@ export default function ProviderLoginPage() {
       {/* Interface Inscription / Connexion */}
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
         {/* Onglets */}
-        <div className="flex justify-center mb-8">
-          <div className="flex rounded-full border border-zinc-200 bg-white p-1 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <button
-              onClick={() => setActiveTab("register")}
-              className={`flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold transition-all ${
-                activeTab === "register"
-                  ? "bg-zinc-900 text-white shadow-md dark:bg-white dark:text-black"
-                  : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
-              }`}
-            >
-              <UserPlus className="h-4 w-4" /> 1. S&apos;inscrire comme prestataire
-            </button>
-            <button
-              onClick={() => setActiveTab("login")}
-              className={`flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold transition-all ${
-                activeTab === "login"
-                  ? "bg-zinc-900 text-white shadow-md dark:bg-white dark:text-black"
-                  : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
-              }`}
-            >
-              <LogIn className="h-4 w-4" /> 2. Se connecter
-            </button>
-          </div>
+        <div className="mx-auto mb-8 grid w-full max-w-xl grid-cols-2 gap-1 rounded-2xl border border-zinc-200 bg-white p-1 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-full">
+          <button
+            type="button"
+            aria-pressed={activeTab === "register"}
+            onClick={() => setActiveTab("register")}
+            className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold transition-all sm:gap-2 sm:rounded-full sm:px-4 sm:py-2.5 sm:text-sm ${
+              activeTab === "register"
+                ? "bg-zinc-900 text-white shadow-md dark:bg-white dark:text-black"
+                : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+            }`}
+          >
+            <UserPlus className="h-4 w-4 shrink-0" />
+            <span className="sm:hidden">Inscription</span>
+            <span className="hidden sm:inline">1. S&apos;inscrire comme prestataire</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeTab === "login"}
+            onClick={() => setActiveTab("login")}
+            className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold transition-all sm:gap-2 sm:rounded-full sm:px-4 sm:py-2.5 sm:text-sm ${
+              activeTab === "login"
+                ? "bg-zinc-900 text-white shadow-md dark:bg-white dark:text-black"
+                : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+            }`}
+          >
+            <LogIn className="h-4 w-4 shrink-0" />
+            <span className="sm:hidden">Connexion</span>
+            <span className="hidden sm:inline">2. Se connecter</span>
+          </button>
         </div>
 
         {/* TAB 1 : INSCRIPTION PRESTATAIRE */}
@@ -463,8 +469,15 @@ export default function ProviderLoginPage() {
                 disabled={submitting}
                 className="w-full gap-2 bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-600 hover:to-red-600 font-bold disabled:opacity-60"
               >
-                <Check className="h-4 w-4" />
-                {submitting ? "Inscription en cours…" : "Valider mon inscription & Accéder à mon espace"}
+                <Check className="h-4 w-4 shrink-0" />
+                {submitting ? (
+                  "Inscription en cours…"
+                ) : (
+                  <>
+                    <span className="sm:hidden">Valider mon inscription</span>
+                    <span className="hidden sm:inline">Valider mon inscription &amp; accéder à mon espace</span>
+                  </>
+                )}
               </Button>
             </form>
           </div>

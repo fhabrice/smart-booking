@@ -19,7 +19,7 @@ function buttonClassName(
   className?: string
 ) {
   return cn(
-    "inline-flex touch-manipulation items-center justify-center whitespace-nowrap rounded-full text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex min-h-11 touch-manipulation items-center justify-center whitespace-normal text-center rounded-full text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 sm:min-h-0 sm:whitespace-nowrap",
     {
       "bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 shadow-sm": variant === 'default',
       "border border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800": variant === 'outline',
@@ -30,7 +30,7 @@ function buttonClassName(
       "h-10 px-6 py-2": size === 'default',
       "h-8 rounded-full px-4 text-xs": size === 'sm',
       "h-12 rounded-full px-8 text-base": size === 'lg',
-      "h-10 w-10": size === 'icon',
+      "h-10 w-10 min-w-11 sm:min-w-0": size === 'icon',
     },
     className
   )

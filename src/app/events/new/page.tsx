@@ -5,8 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { eventTypes, cities, checklistFor } from "@/lib/data"
 import { useBookings } from "@/lib/booking-context"
 import { useUserAuth } from "@/lib/user-auth-context"
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonLink } from "@/components/ui/button"
 import { ArrowRight, CalendarDays, MapPin, Users, Wallet, StickyNote, Clock } from "lucide-react"
 import { BOOKING_HORIZON_MONTHS, clampToBookableRange, cn, isoDay, maxBookableDate, minBookableDate } from "@/lib/utils"
 import { format, addDays } from "date-fns"
@@ -66,7 +65,7 @@ function NewEventContent() {
             </div>
             <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Organisez votre cérémonie en 2 minutes</h1>
             <p className="mt-3 text-sm text-white/70 sm:text-base">
-              Décrivez votre événement — on génère votre checklist de prestataires, votre budget et votre déroulé du jour J.
+              Décrivez votre événement — on génère votre checklist de prestataires, votre budget et votre déroulé du jour J.
             </p>
           </div>
         </div>
@@ -80,9 +79,10 @@ function NewEventContent() {
             {eventTypes.map((t) => (
               <button
                 key={t.id}
+                type="button"
                 onClick={() => setType(t.id)}
                 className={cn(
-                  "rounded-3xl border p-4 text-center transition-all",
+                  "min-h-11 touch-manipulation rounded-3xl border p-4 text-center transition-all",
                   type === t.id
                     ? "border-amber-500 bg-amber-50 shadow-md dark:border-amber-500 dark:bg-amber-500/10"
                     : "border-zinc-200 bg-white hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900"
@@ -239,25 +239,42 @@ function NewEventContent() {
           </div>
         </section>
 
-        <div className="sticky bottom-4 mt-8">
-          <Button
-            onClick={handleSubmit}
-            disabled={loading || !date || guests < 1 || user?.role !== "customer"}
-            size="lg"
-            className="w-full gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-red-500 text-base shadow-xl shadow-amber-500/25 hover:from-amber-600 hover:to-red-600"
-          >
-            {loading ? (
-              <>
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                Création…
-              </>
-            ) : (
-              <>
-                Créer ma cérémonie {selectedType?.icon} <ArrowRight className="h-5 w-5" />
-              </>
-            )}
-          </Button>
-          {user?.role !== "customer" && <p className="mt-2 text-center text-xs text-zinc-600">Connectez-vous à un compte client pour enregistrer une cérémonie. <Link href="/compte" className="font-semibold underline">Se connecter</Link></p>}
+        <div className="mt-8 space-y-3 pb-4">
+          {user?.role === "customer" ? (
+            <Button
+              onClick={handleSubmit}
+              disabled={loading || !date || guests < 1}
+              size="lg"
+              className="w-full gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-red-500 text-base shadow-xl shadow-amber-500/25 hover:from-amber-600 hover:to-red-600"
+            >
+              {loading ? (
+                <>
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  Création…
+                </>
+              ) : (
+                <>
+                  Créer ma cérémonie {selectedType?.icon} <ArrowRight className="h-5 w-5" />
+                </>
+              )}
+            </Button>
+          ) : (
+            <ButtonLink
+              href="/compte"
+              size="lg"
+              className="w-full gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-red-500 text-base shadow-xl shadow-amber-500/25 hover:from-amber-600 hover:to-red-600"
+            >
+              {user ? "Accéder à mon compte" : "Se connecter pour créer une cérémonie"}
+              <ArrowRight className="h-5 w-5" />
+            </ButtonLink>
+          )}
+          {user?.role !== "customer" && (
+            <p className="mx-auto max-w-xl rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-center text-xs leading-5 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+              {user
+                ? "La création d’une cérémonie est réservée aux comptes clients."
+                : "Connectez-vous à un compte client pour enregistrer votre cérémonie."}
+            </p>
+          )}
         </div>
       </div>
     </div>

@@ -40,6 +40,10 @@ main [class~="overflow-x-auto"] {
   -webkit-overflow-scrolling: touch;
 }
 
+header details:not([open]) > .mobile-menu-panel {
+  display: none;
+}
+
 .mobile-menu-panel {
   max-height: calc(100vh - 4rem);
   max-height: calc(100dvh - 4rem);
