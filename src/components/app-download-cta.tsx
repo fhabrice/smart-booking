@@ -1,5 +1,5 @@
 import Image from "next/image"
-import Link from "next/link"
+import { PwaInstallButton } from "@/components/pwa-install-button"
 import { ArrowRight, CalendarDays, Heart, MapPin, Search, Sparkles, Star, UserRound } from "lucide-react"
 
 function httpsDownloadUrl(value: string | undefined) {
@@ -216,11 +216,12 @@ export function AppDownloadCta() {
             Découvrez les prestataires, préparez vos réservations et gardez vos idées avec vous, où que vous soyez.
           </p>
 
-          <div className="mt-7 flex flex-wrap gap-3" aria-label="Options de téléchargement mobile">
+          <div className="mt-7 flex flex-wrap items-start gap-3" aria-label="Options d’installation mobile">
+            <PwaInstallButton />
             {stores.map((store) => <StoreBadge key={store.id} store={store} />)}
           </div>
           <p className="mt-4 max-w-lg text-xs leading-5 text-white/55">
-            Les liens s’activent dès qu’une version Android ou iOS téléchargeable est publiée. En attendant, découvrez la <Link href="/" className="font-semibold text-[#f0d49e] underline decoration-white/35 underline-offset-4 transition hover:text-white">version web</Link>.
+            Installez la version web de FESTIKIVU sur l’écran d’accueil dès maintenant. Les liens Google Play et App Store seront activés lorsqu’une version native y sera publiée.
           </p>
         </div>
 

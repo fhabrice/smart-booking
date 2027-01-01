@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import "./globals.css";
 import { BookingProvider } from "@/lib/booking-context";
@@ -8,6 +8,7 @@ import { MessagesProvider } from "@/lib/messages-context";
 import { AdminProvider } from "@/lib/admin-context";
 import { UserAuthProvider } from "@/lib/user-auth-context";
 import { Header } from "@/components/header";
+import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { Smartphone } from "lucide-react";
 import Link from "next/link";
 
@@ -16,6 +17,18 @@ export const metadata: Metadata = {
   title: "FESTIKIVU — Réservation de services de cérémonie",
   description:
     "Trouvez des prestataires de cérémonie en RDC, envoyez des demandes de réservation et suivez les acomptes vérifiés manuellement. Les paiements Mobile Money ne sont pas traités automatiquement par la plateforme.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "FESTIKIVU",
+  },
+  icons: {
+    apple: [{ url: "/icons/festikivu-apple-180.png", sizes: "180x180", type: "image/png" }],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#263C2E",
 };
 
 export default function RootLayout({
@@ -77,6 +90,7 @@ export default function RootLayout({
             </ProviderSpaceProvider>
           </UserAuthProvider>
         </AdminProvider>
+        <ServiceWorkerRegistration />
       </body>
     </html>
   );
