@@ -8,7 +8,7 @@ import { format, addDays } from "date-fns"
 import { api } from "./api"
 
 /**
- * Panier multi-prestations & devis — Smart Booking RDC 🇨🇩
+ * Panier multi-prestations & devis — FESTIKIVU 🇨🇩
  * ---------------------------------------------------------------------------
  * Le panier est stocké en base (table `cart_items`) et rattaché à un
  * identifiant de session anonyme conservé par le navigateur du visiteur :
@@ -255,7 +255,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           venue: "Plusieurs prestataires réservés",
           guests: 150,
           budget: totalUSD,
-          notes: `Réservation groupée de ${items.length} prestations sur Smart Booking RDC`,
+          notes: `Réservation groupée de ${items.length} prestations sur FESTIKIVU`,
         })
         eventId = createdEvent.id
       }

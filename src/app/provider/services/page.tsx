@@ -100,7 +100,7 @@ export default function ProviderServicesPage() {
       name: session,
       avatar: currentAccount?.avatar || "/images/avatar-1.jpg",
       verified: currentAccount?.verified || false,
-      experience: currentAccount?.experience || "Prestataire vérifié Smart Booking",
+      experience: currentAccount?.experience || "Prestataire vérifié FESTIKIVU",
       rating: currentAccount?.rating || 4.9,
     }
 

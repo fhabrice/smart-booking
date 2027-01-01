@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import "./globals.css";
 import { BookingProvider } from "@/lib/booking-context";
 import { ProviderSpaceProvider } from "@/lib/provider-context";
@@ -11,7 +12,8 @@ import { Smartphone } from "lucide-react";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Smart Booking RDC — Réservation de services de cérémonie",
+  applicationName: "FESTIKIVU",
+  title: "FESTIKIVU — Réservation de services de cérémonie",
   description:
     "Trouvez des prestataires de cérémonie en RDC, envoyez des demandes de réservation et suivez les acomptes vérifiés manuellement. Les paiements Mobile Money ne sont pas traités automatiquement par la plateforme.",
 };
@@ -35,11 +37,15 @@ export default function RootLayout({
                     <footer className="border-t border-zinc-100 bg-white dark:border-zinc-800 dark:bg-zinc-900">
                       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                         <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-                          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 md:justify-start">
-                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 via-red-500 to-blue-600 text-xs text-white">
-                              ✦
-                            </div>
-                            <span className="text-sm font-semibold">Smart Booking RDC</span>
+                          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 md:justify-start">
+                            <Image
+                              src="/brand/festikivu-logo.png"
+                              alt="FESTIKIVU"
+                              width={1817}
+                              height={757}
+                              sizes="120px"
+                              className="h-8 w-auto rounded bg-white object-contain"
+                            />
                             <span className="text-xs text-zinc-500">© 2026 — Fait avec ❤️ en RDC 🇨🇩</span>
                           </div>
                           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-zinc-500">

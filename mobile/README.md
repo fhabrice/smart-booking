@@ -1,6 +1,8 @@
-# Smart Booking RDC — application mobile
+# FESTIKIVU — application mobile
 
 Application Android/iOS construite avec **Expo, React Native et Expo Router**.
+
+Le nom affiché de l’application est **FESTIKIVU**. Le slug Expo, le schéma de lien profond, les identifiants natifs et le domaine de déploiement restent inchangés pour éviter de casser les liens et installations existants; leur migration nécessite une configuration séparée.
 
 ## Parcours intégrés
 

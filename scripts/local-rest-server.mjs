@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Smart Booking RDC 🇨🇩 — Serveur REST local compatible PostgREST / Supabase
+ * FESTIKIVU 🇨🇩 — Serveur REST local compatible PostgREST / Supabase
  * ---------------------------------------------------------------------------
  * Expose sur http://127.0.0.1:54321/rest/v1/* le sous-ensemble de l'API
  * PostgREST utilisé par `@supabase/supabase-js` (lecture + écriture via la

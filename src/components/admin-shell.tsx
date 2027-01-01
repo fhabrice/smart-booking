@@ -69,7 +69,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       setChecking(false)
       if (!ok) {
         setPinError(
-          "Code administrateur incorrect. Contactez le support Smart Booking RDC au +243 976 459 970."
+          "Code administrateur incorrect. Contactez le support FESTIKIVU au +243 976 459 970."
         )
       }
     }
@@ -83,7 +83,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
           <h2 className="mt-5 text-2xl font-bold tracking-tight">Espace Administration</h2>
           <p className="mt-2 text-xs text-zinc-500">
-            Gestion des prestataires, modération des publications de services et support de la plateforme Smart Booking RDC 🇨🇩.
+            Gestion des prestataires, modération des publications de services et support de la plateforme FESTIKIVU 🇨🇩.
           </p>
 
           {pinError && (
@@ -233,7 +233,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <div className="mb-6 lg:hidden">
               <div className="flex items-center justify-between gap-3 rounded-[24px] border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
                 <div className="flex items-center gap-2 font-bold text-sm">
-                  <span>🛡️ Administration Smart Booking</span>
+                  <span>🛡️ Administration FESTIKIVU</span>
                 </div>
                 <button
                   onClick={() => logout()}

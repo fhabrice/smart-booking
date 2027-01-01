@@ -82,7 +82,7 @@ export default function ServiceDetailsScreen() {
             ) : (
               <View style={styles.imageFallback}>
                 <Text style={styles.fallbackIcon}>{categoryIcon(service.category)}</Text>
-                <Text style={styles.fallbackLabel}>SMART BOOKING RDC</Text>
+                <Text style={styles.fallbackLabel}>FESTIKIVU</Text>
               </View>
             )}
             <View style={styles.imageBadge}>
@@ -102,7 +102,7 @@ export default function ServiceDetailsScreen() {
             <View style={styles.providerAvatar}><Text style={styles.providerAvatarText}>{service.provider?.name?.trim()?.[0]?.toUpperCase() ?? "S"}</Text></View>
             <View style={styles.providerCopy}>
               <Text style={styles.providerLabel}>PROPOSÉ PAR</Text>
-              <Text style={styles.providerName}>{service.provider?.name ?? "Prestataire Smart Booking"}</Text>
+              <Text style={styles.providerName}>{service.provider?.name ?? "Prestataire FESTIKIVU"}</Text>
             </View>
             {service.provider?.verified ? <Text style={styles.verifiedBadge}>✓ Vérifié</Text> : null}
           </View>

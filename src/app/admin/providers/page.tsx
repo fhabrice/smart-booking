@@ -85,7 +85,7 @@ export default function AdminProvidersPage() {
           </div>
           <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Gestion des Prestataires</h1>
           <p className="mt-1 text-sm text-zinc-500">
-            Acceptez, suspendez, modifiez ou enlevez des prestataires inscrits sur Smart Booking RDC.
+            Acceptez, suspendez, modifiez ou enlevez des prestataires inscrits sur FESTIKIVU.
           </p>
         </div>
 

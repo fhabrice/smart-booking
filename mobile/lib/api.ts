@@ -104,12 +104,12 @@ async function requestData<T>(
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     })
   } catch {
-    throw new Error("Impossible de joindre Smart Booking. Vérifiez votre connexion puis réessayez.")
+    throw new Error("Impossible de joindre FESTIKIVU. Vérifiez votre connexion puis réessayez.")
   }
 
   const payload = (await response.json().catch(() => null)) as ApiEnvelope<T> | null
   if (!response.ok || !payload?.ok || payload.data === undefined) {
-    throw new Error(payload?.error ?? `Le service Smart Booking est indisponible (${response.status}).`)
+    throw new Error(payload?.error ?? `Le service FESTIKIVU est indisponible (${response.status}).`)
   }
 
   return payload.data

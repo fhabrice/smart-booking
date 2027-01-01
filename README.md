@@ -1,8 +1,10 @@
-# Smart Booking RDC ✨🇨🇩 — Réservation de services de cérémonie
+# FESTIKIVU ✨🇨🇩 — Réservation de services de cérémonie
 
 > Tous les services de votre cérémonie, réservés en 30 secondes.
 
-**Smart Booking RDC** est la plateforme congolaise de réservation de **tous les services de cérémonie** : mariage, dotation, baptême/doto, anniversaire, funérailles, événement d'entreprise. Construite avec **Next.js 16**, **Tailwind CSS v4**, **TypeScript** et une UX professionnelle et intuitive.
+Le nom affiché est désormais **FESTIKIVU**. Les identifiants techniques et domaines de déploiement existants restent inchangés pour préserver la compatibilité.
+
+**FESTIKIVU** est la plateforme congolaise de réservation de **tous les services de cérémonie** : mariage, dotation, baptême/doto, anniversaire, funérailles, événement d'entreprise. Construite avec **Next.js 16**, **Tailwind CSS v4**, **TypeScript** et une UX professionnelle et intuitive.
 
 Basée en **RD Congo** 🇨🇩 — prix affichés en **USD + Franc Congolais (FC)**, paiements Mobile Money **Vodacom M-Pesa / Orange Money / Airtel Money**.
 
@@ -19,8 +21,9 @@ Basée en **RD Congo** 🇨🇩 — prix affichés en **USD + Franc Congolais (F
 - **HTML5 Canvas** — génération et export haute définition des affiches promotionnelles (PNG 1080x1080)
 - **Supabase (PostgreSQL)** — schéma complet `supabase-schema.sql` + client `@supabase/supabase-js` :
   prestataires, prestations, réservations, devis/factures, messagerie, retraits Mobile Money, journal d'activité
-- **100 % base de données** — TOUTES les données proviennent de Supabase (plus aucune donnée de démo,
-  plus aucun état métier en localStorage) :
+- **100 % base de données** — les fiches affichées sont lues depuis Supabase, sans catalogue de secours
+  codé en dur ni état métier stocké en localStorage. Les fiches préremplies du seed ont une provenance
+  à confirmer avant d'être présentées comme des offres réelles :
     - le navigateur appelle exclusivement les **Route Handlers `/api/*`** (lecture + écriture) ;
     - seuls les identifiants de session (prestataire connecté, panier, réservations de l'appareil,
       fils de discussion du visiteur) restent en localStorage — simples pointeurs, jamais de contenu ;
@@ -55,7 +58,7 @@ Basée en **RD Congo** 🇨🇩 — prix affichés en **USD + Franc Congolais (F
     - 🌸 **Cérémonie Rose & Ivoire** (fleurs, décoration, beauté)
     - 🌿 **Émeraude & Nature RDC** (authenticité, traiteur traditionnel)
   - Badges promotionnels (*-15% ce mois-ci*, *Acompte 50% Mobile Money*...)
-  - Coordonnées WhatsApp directes et mention Smart Booking RDC
+  - Coordonnées WhatsApp directes et mention FESTIKIVU
 - **Export HD** : téléchargement instantané d'une affiche PNG haute résolution (1080×1080 px) via HTML5 Canvas.
 - **Partage WhatsApp** : génération en 1 clic d'un lien avec texte promotionnel pré-rempli.
 - **Copie presse-papier** : copie du texte publicitaire prêt à être posté.
@@ -78,7 +81,7 @@ Basée en **RD Congo** 🇨🇩 — prix affichés en **USD + Franc Congolais (F
 - Modification en direct du tarif USD, de la réservation instantanée et des détails.
 
 ### 5. 🛡️ Espace Super-Admin (`/admin`)
-Espace d'administration centralisé pour superviser la plateforme Smart Booking RDC.
+Espace d'administration centralisé pour superviser la plateforme FESTIKIVU.
 **Accès protégé par mot de passe, vérifié côté serveur : aucun bouton de connexion « démo » et aucun code
 affiché à l'écran** — le code secret vient de la variable d'environnement `ADMIN_ACCESS_CODE`
 (valeur de secours : `admin243`) et n'est jamais livré au navigateur :
@@ -103,7 +106,7 @@ affiché à l'écran** — le code secret vient de la variable d'environnement `
   - Référence `DEV-2026-XXXX`
   - Validité 30 jours, coordonnées de l'organisateur, détail ligne par ligne (USD et FC)
   - Acompte 50% Mobile Money et solde sur place
-  - Tampon digital officiel « CERTIFIÉ CONFORME SMART BOOKING RDC »
+  - Tampon digital officiel « CERTIFIÉ CONFORME FESTIKIVU »
   - Boutons Imprimer / PDF et Partager sur WhatsApp
 - **Générateur de FACTURE Proforma d'acompte** :
   - Référence `FACT-2026-XXXX`
@@ -168,7 +171,7 @@ Cette seule commande démarre :
 1. un **PostgreSQL 18 embarqué** (binaire réel via [`embedded-postgres`](https://www.npmjs.com/package/embedded-postgres)),
    données persistées dans `.pgdata/` (ignoré par Git), port `54322` ;
 2. l'installation **automatique et idempotente** de `supabase-schema.sql` puis du
-   catalogue initial réel `seed-catalog.sql` (6 prestataires + 20 prestations)
+   jeu de fiches préremplies `seed-catalog.sql` (6 prestataires + 20 prestations)
    à la première exécution ;
 3. un **serveur REST local compatible PostgREST/Supabase**
    ([`scripts/local-rest-server.mjs`](./scripts/local-rest-server.mjs)) sur
@@ -177,8 +180,11 @@ Cette seule commande démarre :
    **le code applicatif n'est pas modifié**, il croit parler à Supabase ;
 4. `next dev` sur le port `3000` avec `SUPABASE_URL` pointant vers ce serveur.
 
-La vitrine affiche alors les **données réelles du catalogue** enregistrées en base —
-le même comportement qu'avec un projet Supabase, sans aucune donnée de démo.
+La vitrine lit le contenu enregistré en base. Le seed contient des fiches préremplies
+à des fins d'initialisation et de prévisualisation : leur origine, leurs prix et leurs
+coordonnées doivent être confirmés avant toute publication comme offres réelles. Le
+catalogue les signale comme « à confirmer » et bloque réservation et paiement tant
+qu'aucun compte prestataire actif n'y est associé.
 
 | Commande | Rôle |
 | --- | --- |
@@ -212,7 +218,7 @@ Le schéma PostgreSQL complet de la plateforme se trouve à la racine du dépôt
 | --- | --- |
 | `providers` | Comptes prestataires (inscription, RCCM/Id.Nat, statut de validation, canal de retrait) |
 | `services` | Prestations publiées + statut de modération admin (`pending` / `approved` / `rejected`) |
-| `services_public` | **Vue** : vitrine client (approuvé, ni supprimé, ni en pause, prestataire non suspendu) |
+| `services_public` | **Vue à colonnes sûres** : seule lecture anon accordée au catalogue public; filtre les prestations approuvées et indique si la réservation en ligne est activée |
 | `ceremony_events` | Cérémonies créées par les clients (mariage, dot, conférence…) |
 | `bookings` | Réservations, acomptes, opérateur Mobile Money et routage direct du paiement vers le compte du prestataire (répartition interne commission/part prestataire) |
 | `platform_accounts` | Comptes de collecte internes de la plateforme — **accès réservé au rôle service, jamais affichés sur la plateforme** |
@@ -226,15 +232,16 @@ Le schéma PostgreSQL complet de la plateforme se trouve à la racine du dépôt
 
 Le script est **idempotent** (ré-exécutable sans réinstallation), crée ses propres types énumérés
 (`provider_status`, `admin_approval_status`, `booking_status`, `payment_method`, `payout_status`,
-`chat_role`, `activity_type`), ses triggers `updated_at` et active la **Row Level Security** :
-lecture publique du catalogue approuvé, écriture réservée au rôle `service_role`.
+`chat_role`, `activity_type`) et ses triggers `updated_at`. L'accès public au catalogue passe
+uniquement par la vue filtrée `services_public`; les tables métier restent sans privilège direct
+pour `anon` et `authenticated`. Les écritures sont réservées aux routes serveur (`service_role`).
 
 ### Installation (5 minutes)
 
 1. Créer un projet sur [supabase.com](https://supabase.com) (région de votre choix).
 2. **SQL Editor → New query** : coller le contenu de `supabase-schema.sql` puis **Run**.
 3. **SQL Editor → New query** : coller le contenu de `seed-catalog.sql` puis **Run**
-   (catalogue initial réel : 6 prestataires + 20 prestations).
+   (jeu de fiches préremplies : 6 prestataires + 20 prestations; provenance à confirmer avant publication).
 4. **Project Settings → API** : copier l'*URL* du projet et la clé *service_role*.
 5. Renseigner les variables d'environnement (voir [`.env.example`](./.env.example)) :
 
@@ -268,13 +275,14 @@ seuls les objets manquants sont créés. Requêtes de contrôle en fin de script
 | `src/lib/server/db.ts` | Couche d'accès aux données : requêtes et mappers ligne SQL ↔ types TypeScript (`rowToService`, `rowToProvider`, `rowToBooking`, `rowToMessage`, `rowToPayout`) |
 | `src/app/api/*` | Route Handlers serveur — **seule porte d'entrée** du navigateur vers la base (lecture + écriture) |
 
-**Principe de bascule** : `isSupabaseConfigured` vaut `false` tant que `SUPABASE_URL` et
-`SUPABASE_SERVICE_ROLE_KEY` sont absentes — les routes `/api/*` répondent alors `503`
-avec un message explicite et l'interface affiche un état vide clair (« Base de données
-requise »). Il n'existe **plus aucune donnée de démo ni de secours** : la vitrine
-n'affiche que des données réelles enregistrées en base. La base s'active simplement
-en ajoutant les variables (vrai projet Supabase ou `npm run dev:local`), sans
-réécrire l'interface.
+**Configuration des routes** : la vitrine publique (`GET /api/services`) lit uniquement
+la vue filtrée `services_public` avec `SUPABASE_URL` + `SUPABASE_ANON_KEY` (ou leurs
+équivalents `NEXT_PUBLIC_*`). Aucune lecture anon directe des tables métier n'est accordée.
+Les routes d'écriture, de réservation et d'administration exigent aussi
+`SUPABASE_SERVICE_ROLE_KEY`, conservée côté serveur. Sans URL ou clé anon, l'API répond
+`503`; il n'existe **aucune donnée de secours**. Les partenaires approuvés sans compte
+Auth lié restent visibles, mais leurs fiches sont explicitement non réservables jusqu'à
+l'activation de leur compte.
 
 ---
 
@@ -298,14 +306,18 @@ réécrire l'interface.
 1. **Build command** : `npm run build` — **Publish directory** : géré par le runtime Next.js de Netlify
    (installer `@netlify/plugin-nextjs` si ce n'est pas déjà fait automatiquement).
 2. **Node** : 20 ou supérieur (le dépôt est validé avec Node 22).
-3. **Site settings → Environment variables** : ajouter `NEXT_PUBLIC_SUPABASE_URL`,
-   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (optionnelle) et `ADMIN_ACCESS_CODE`.
+3. **Site settings → Environment variables** : configurer `NEXT_PUBLIC_SUPABASE_URL` et
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY` pour la lecture publique du catalogue. Ajouter aussi
+   `SUPABASE_SERVICE_ROLE_KEY` (secret, nécessaire aux écritures, réservations et à l'admin)
+   ainsi que `ADMIN_ACCESS_CODE` pour une expérience complète.
 4. Les variables préfixées `NEXT_PUBLIC_` sont injectées **au build** : relancer un déploiement après
    toute modification (Deploys → Trigger deploy).
-5. Exécuter `supabase-schema.sql` dans Supabase **avant** le premier déploiement activant la base.
+5. Exécuter `supabase-schema.sql`, puis `seed-catalog.sql` dans le projet Supabase visé avant le déploiement.
+   Le seed contient des fiches préremplies dont la provenance et l'autorisation de publication doivent être confirmées.
 
-Sans ces variables, Netlify publie le site en mode local (`localStorage`) : la vitrine, le panier,
-les devis, l'espace prestataire et l'espace admin restent pleinement fonctionnels.
+Sans URL ou clé anon valide, le catalogue affiche une erreur de connexion. Avec uniquement les clés
+publiques, le catalogue reste consultable, mais les écritures, réservations et fonctions admin sont
+indisponibles jusqu'à l'ajout de la clé service_role côté serveur.
 
 ---
 
@@ -313,4 +325,4 @@ les devis, l'espace prestataire et l'espace admin restent pleinement fonctionnel
 
 Une application Expo multiplateforme est disponible dans [`mobile/`](./mobile) : découverte du catalogue, authentification Supabase native, demandes de réservation, consultation et annulation des demandes encore en attente. Les réservations restent soumises à confirmation; aucun paiement n’est encaissé dans l’application. La page d’accueil inclut une maquette de téléphone et des badges Google Play/App Store. Pour activer un badge, définissez `NEXT_PUBLIC_ANDROID_DOWNLOAD_URL` (APK signé hébergé en HTTPS ou fiche Google Play) ou `NEXT_PUBLIC_IOS_DOWNLOAD_URL` (fiche App Store/TestFlight) uniquement lorsque le lien réel est disponible; sinon le badge reste désactivé.
 
-L’intégration de code ne signifie pas que les parcours de production sont validés. Le schéma `supabase-schema.sql` a été appliqué au projet Supabase `tysaqjzawprjxjlsbykh` sous la migration `20261211081842_initial_smart_booking_schema`; les tables, politiques RLS, trigger de profil et données de référence sont présents. Les vérifications préalables ont trouvé zéro compte Auth, et aucun prestataire ni compte de test n’a été importé. Le Site URL est maintenant `https://smart-booking-eosin.vercel.app`, avec les redirections `https://smart-booking-eosin.vercel.app/auth/callback` et `smartbooking://auth/callback`. Le déploiement Vercel READY observé ne listait toujours pas `USER_AUTH_ENABLED`; cette variable n’a pas été configurée ni activée. Les parcours de production restent donc non validés : confirmer la configuration serveur et tester connexion, droits Bearer et réservations avec un compte autorisé avant toute annonce de disponibilité. Voir [`mobile/README.md`](./mobile/README.md) pour les variables publiques et commandes de lancement. N’exposez jamais de clé Supabase `service_role` dans le bundle mobile.
+L’intégration de code ne signifie pas que les parcours de production sont validés. Dans le projet Supabase `tysaqjzawprjxjlsbykh`, le seed contient 6 prestataires et 20 prestations approuvés, mais aucun prestataire n’a de compte Auth lié : une seule prestation est reliée à un profil et les 19 autres ont `provider_id` nul. Les 20 fiches sont donc non réservables. La lecture anon de la vue filtrée `services_public` a été vérifiée; les tables `services` et `providers` restent sans lecture directe. La provenance et l’autorisation de publication des fiches restent à confirmer, et la configuration du preview Netlify n’a pas pu être inspectée. Le Site URL Supabase est `https://smart-booking-eosin.vercel.app`; `USER_AUTH_ENABLED` et les parcours de production ne sont pas validés. Avant d’annoncer une disponibilité, vérifier les fiches, configurer les variables du déploiement et tester connexion, droits et réservations avec un compte autorisé. Voir [`mobile/README.md`](./mobile/README.md) pour les variables publiques et commandes de lancement. N’exposez jamais de clé Supabase `service_role` dans le bundle mobile.

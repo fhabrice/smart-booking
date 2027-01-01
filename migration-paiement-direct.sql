@@ -1,5 +1,5 @@
 -- ============================================================================
--- SMART BOOKING — MIGRATION "PAIEMENT DIRECT + COMMISSION 4 %"
+-- FESTIKIVU — MIGRATION "PAIEMENT DIRECT + COMMISSION 4 %"
 -- (script autonome pour une base Supabase EXISTANTE)
 --
 -- Que fait ce script, dans cet ordre :

@@ -72,7 +72,7 @@ export default function AuthCallbackScreen() {
       setMessage("Confirmation terminée. Vérification de votre compte…")
       const user = await refresh()
       if (!user) {
-        setError("Votre adresse est confirmée, mais le profil Smart Booking n’a pas pu être vérifié par l’API. Réessayez depuis l’application.")
+        setError("Votre adresse est confirmée, mais le profil FESTIKIVU n’a pas pu être vérifié par l’API. Réessayez depuis l’application.")
         return
       }
       router.replace(user.role === "provider" ? "/(tabs)/profile" : "/(tabs)/bookings")

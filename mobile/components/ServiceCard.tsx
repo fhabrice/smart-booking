@@ -33,7 +33,7 @@ export function ServiceCard({ service, onPress }: ServiceCardProps) {
         ) : (
           <View style={styles.imageFallback}>
             <Text style={styles.fallbackIcon}>{categoryIcon(service.category)}</Text>
-            <Text style={styles.fallbackLabel}>SMART BOOKING RDC</Text>
+            <Text style={styles.fallbackLabel}>FESTIKIVU</Text>
           </View>
         )}
         {service.popular ? (
@@ -49,7 +49,7 @@ export function ServiceCard({ service, onPress }: ServiceCardProps) {
           <Text style={styles.rating}>★ {Number(service.rating || 0).toFixed(1)}</Text>
         </View>
         <Text style={styles.name} numberOfLines={2}>{service.name}</Text>
-        <Text style={styles.provider} numberOfLines={1}>{service.provider?.name ?? "Prestataire Smart Booking"}</Text>
+        <Text style={styles.provider} numberOfLines={1}>{service.provider?.name ?? "Prestataire FESTIKIVU"}</Text>
         <View style={styles.priceRow}>
           <Text style={styles.price}>{formatUsd(service.price)}</Text>
           <Text style={styles.priceUnit} numberOfLines={1}>/{service.priceUnit || "prestation"}</Text>

@@ -33,6 +33,7 @@ export interface Service {
   adminApprovalStatus?: AdminApprovalStatus // statut de modération admin
   adminFeedback?: string // commentaire éventuel de l'admin
   isDeleted?: boolean // supprimé par l'admin
+  bookable?: boolean // false lorsque le prestataire n'a pas encore de compte Auth lié
 }
 
 export type Currency = "USD" | "FC"
@@ -138,7 +139,7 @@ export interface ProviderProfileData {
   payoutNumber?: string
 }
 
-/** Compte officiel d'un prestataire enregistré sur Smart Booking */
+/** Compte officiel d'un prestataire enregistré sur FESTIKIVU */
 export interface ProviderAccount {
   id: string
   name: string // Raison sociale / Nom commercial

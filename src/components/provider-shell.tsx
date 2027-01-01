@@ -82,7 +82,7 @@ export function ProviderShell({ children }: { children: React.ReactNode }) {
                 Compte en attente de vérification administrative :
               </span>{" "}
               <span className="text-amber-800 dark:text-amber-300">
-                Votre profil a bien été créé. Vous pouvez déjà ajouter vos prestations, concevoir vos affiches publicitaires et explorer vos rapports. Vos prestations seront validées par l&apos;administration Smart Booking avant d&apos;apparaître sur la vitrine publique.
+                Votre profil a bien été créé. Vous pouvez déjà ajouter vos prestations, concevoir vos affiches publicitaires et explorer vos rapports. Vos prestations seront validées par l&apos;administration FESTIKIVU avant d&apos;apparaître sur la vitrine publique.
               </span>
             </div>
             <Link
@@ -134,7 +134,7 @@ export function ProviderShell({ children }: { children: React.ReactNode }) {
                       ) : isPendingApproval ? (
                         <span className="text-amber-600 font-bold">🟡 En validation admin</span>
                       ) : (
-                        <span>Partenaire Smart Booking</span>
+                        <span>Partenaire FESTIKIVU</span>
                       )}
                     </div>
                   </div>

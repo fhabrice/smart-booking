@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
+import { dbUnavailable, isSupabaseConfigured, isSupabasePublicConfigured } from "@/lib/server/supabase"
 import { getRequestActor, hasSameOrigin } from "@/lib/server/authorization"
 import {
   dbCreateService,
@@ -14,7 +14,6 @@ import {
 export const dynamic = "force-dynamic"
 
 export async function GET(request: NextRequest) {
-  if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const params = request.nextUrl.searchParams
     const scope = params.get("scope")
@@ -22,19 +21,23 @@ export async function GET(request: NextRequest) {
     if (scope === "all") {
       const actor = await getRequestActor(request)
       if (actor?.role !== "admin") return NextResponse.json({ ok: false, error: "Accès réservé à l'administrateur." }, { status: 401 })
+      if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
       return NextResponse.json({ ok: true, data: await dbListAllServices() })
     }
     if (scope === "mine" || providerName) {
       const actor = await getRequestActor(request)
       if (actor?.role === "admin") {
+        if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
         if (!providerName) return NextResponse.json({ ok: true, data: await dbListAllServices() })
         return NextResponse.json({ ok: true, data: await dbListProviderServices(providerName) })
       }
       if (actor?.role !== "provider" || !actor.providerId) {
         return NextResponse.json({ ok: false, error: "Espace prestataire réservé aux comptes connectés." }, { status: 401 })
       }
+      if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
       return NextResponse.json({ ok: true, data: await dbListProviderServicesById(actor.providerId) })
     }
+    if (!isSupabasePublicConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
     return NextResponse.json({ ok: true, data: await dbListPublicServices() })
   } catch (err) {
     const message = err instanceof DbError ? err.message : "Erreur lors du chargement des prestations."

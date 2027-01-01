@@ -21,7 +21,7 @@ export async function GET() {
   try { projectRef = new URL(url).hostname.split(".")[0] ?? null } catch {}
   return NextResponse.json({
     ok: true,
-    service: "smart-booking",
+    service: "festikivu",
     database: "connected",
     projectRef,
   }, { headers: { "Cache-Control": "no-store" } })

@@ -1,5 +1,5 @@
 -- ============================================================================
---  SMART BOOKING RDC 🇨🇩 — Schéma de base de données (PostgreSQL / Supabase)
+--  FESTIKIVU 🇨🇩 — Schéma de base de données (PostgreSQL / Supabase)
 --  Plateforme de réservation des services de cérémonie en RD Congo
 --  (mariage, dot, réunion, conférence, anniversaire, baptême, graduation...)
 --
@@ -143,16 +143,44 @@ create index if not exists services_category_idx    on public.services (category
 create index if not exists services_city_idx        on public.services (city);
 create index if not exists services_approval_idx    on public.services (admin_approval_status);
 
--- Vitrine publique : prestations approuvées, ni supprimées ni en pause,
--- dont le prestataire n'est pas suspendu.
-create or replace view public.services_public as
-select s.*
+-- Vitrine publique : vue à colonnes explicites pour autoriser une lecture
+-- anon sans exposer feedback admin, coordonnées privées ou identifiants Auth.
+-- La vue filtre elle-même les lignes, car son propriétaire contourne la RLS.
+drop view if exists public.services_public;
+create view public.services_public with (security_barrier = true) as
+select
+  s.id,
+  coalesce(p.name, s.provider_name) as provider_name,
+  s.name,
+  s.category,
+  s.description,
+  s.long_description,
+  s.price,
+  s.price_unit,
+  s.duration,
+  s.rating,
+  s.reviews,
+  s.image,
+  s.images,
+  s.city,
+  s.location,
+  s.features,
+  s.popular,
+  s.instant,
+  s.is_custom,
+  s.admin_approval_status,
+  p.avatar as provider_avatar,
+  p.verified as provider_verified,
+  p.experience as provider_experience,
+  p.rating as provider_rating,
+  (p.user_id is not null) as bookable,
+  s.created_at
 from public.services s
 left join public.providers p on p.id = s.provider_id
 where s.admin_approval_status = 'approved'
   and s.is_deleted = false
   and s.paused = false
-  and (p.id is null or p.status <> 'suspended');
+  and (p.id is null or p.status = 'approved');
 
 -- 2.3 Cérémonies créées par les clients -------------------------------------
 create table if not exists public.ceremony_events (
@@ -676,6 +704,14 @@ begin
       execute format('grant all privileges on table public.%I to service_role', object_name);
     end if;
   end loop;
+end $$;
+
+-- La vitrine anon passe uniquement par cette vue filtrée et sans champs privés.
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    execute 'grant select on table public.services_public to anon';
+  end if;
 end $$;
 
 -- ============================================================================

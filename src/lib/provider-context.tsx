@@ -13,7 +13,7 @@ import { useAdmin } from "./admin-context"
 import { useUserAuth } from "./user-auth-context"
 
 /**
- * Espace prestataire — Smart Booking RDC 🇨🇩
+ * Espace prestataire — FESTIKIVU 🇨🇩
  * ---------------------------------------------------------------------------
  * SOURCE DE VÉRITÉ UNIQUE : la base de données Supabase, atteinte via les
  * routes /api/* (clé service_role conservée côté serveur).

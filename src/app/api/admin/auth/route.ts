@@ -10,7 +10,7 @@ import {
 } from "@/lib/server/admin-auth"
 
 /**
- * Authentification de l'espace administrateur — Smart Booking RDC 🇨🇩
+ * Authentification de l'espace administrateur — FESTIKIVU 🇨🇩
  * ---------------------------------------------------------------------------
  * Le code secret est vérifié **côté serveur uniquement** : il n'est jamais
  * injecté dans le bundle JavaScript envoyé au navigateur.

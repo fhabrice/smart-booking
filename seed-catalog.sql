@@ -1,9 +1,14 @@
 -- ============================================================================
---  SMART BOOKING RDC 🇨🇩 — CATALOGUE INITIAL (SEED)
+--  FESTIKIVU 🇨🇩 — JEU DE FICHES INITIAL (SEED)
 --  ----------------------------------------------------------------------------
---  Charge UNE SEULE FOIS le contenu initial réel de la plateforme :
---    • 6 comptes prestataires partenaires (approuvés)
---    • 20 prestations de cérémonie (approuvées, en vitrine)
+--  Charge un jeu de fiches préremplies pour l'initialisation / prévisualisation :
+--    • 6 profils prestataires (approuvés dans la base)
+--    • 20 prestations (approuvées dans la base)
+--
+--  IMPORTANT : l'origine et l'autorisation de publication de ces fiches ne sont
+--  pas vérifiées par ce script. Confirmer chaque prestataire, prix, disponibilité
+--  et contenu avant toute utilisation publique ou réservation. Les prestations
+--  sans provider_id restent non réservables.
 --
 --  À exécuter dans : Supabase Studio → SQL Editor → New query → Run
 --  APRÈS avoir exécuté supabase-schema.sql (et migration-paiement-direct.sql
