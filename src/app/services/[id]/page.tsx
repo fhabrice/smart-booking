@@ -17,7 +17,6 @@ import {
   Share2,
   Award,
   Sparkles,
-  Users,
   Phone,
   PauseCircle,
   ShoppingBag,
@@ -31,27 +30,6 @@ import { Button, ButtonLink } from "@/components/ui/button"
 import { Suspense, useState } from "react"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
-
-const reviews = [
-  {
-    name: "Chantal K.",
-    text: "Prestation impeccable pour notre mariage à Gombe. Invités bluffés, et tout était prêt à l'heure. Je recommande à 100%.",
-    rating: 5,
-    ceremony: "Mariage · Kinshasa",
-  },
-  {
-    name: "Jean-Bosco M.",
-    text: "Réservé en 30 secondes, payé l'acompte en M-Pesa sans stress. Le jour J, équipe sérieuse et souriante. Bravo !",
-    rating: 5,
-    ceremony: "Dotation · Lubumbashi",
-  },
-  {
-    name: "Esther & Patrick",
-    text: "3e prestation réservée via Smart Booking pour la doto de notre fille. Toujours aussi fiable, rapport qualité-prix au top.",
-    rating: 5,
-    ceremony: "Baptême · Goma",
-  },
-]
 
 function ServicePageContent() {
   const params = useParams()
@@ -89,9 +67,11 @@ function ServicePageContent() {
     )
   }
 
+  const isBookable = service.bookable !== false
   const threadMessages = getClientProviderThread(service.provider.name, service.id)
 
   const handleAddToCart = () => {
+    if (!isBookable) return
     addItem(service, chosenDate)
     setAddedNotice(true)
     setTimeout(() => setAddedNotice(false), 3000)
@@ -130,11 +110,13 @@ function ServicePageContent() {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               onClick={handleAddToCart}
+              disabled={!isBookable}
               variant={inCart ? "secondary" : "outline"}
               className="gap-2"
+              title={!isBookable ? "Aucun compte prestataire actif n'est associé à cette fiche." : undefined}
             >
               <ShoppingBag className="h-4 w-4 text-amber-600" />
-              {inCart ? "Déjà dans mon panier / devis" : "Ajouter au devis"}
+              {!isBookable ? "Non réservable" : inCart ? "Déjà dans mon panier / devis" : "Ajouter au devis"}
             </Button>
             {inCart && (
               <ButtonLink href="/cart" size="sm" className="gap-2 bg-gradient-to-r from-amber-500 to-red-500">
@@ -169,8 +151,15 @@ function ServicePageContent() {
           <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
             <p className="text-sm font-medium text-amber-900 dark:text-amber-200">
-              Prestation en cours de validation administrative Smart Booking.
+              Prestation en cours de validation administrative FESTIKIVU.
             </p>
+          </div>
+        )}
+
+        {!isBookable && (
+          <div role="status" className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/20 dark:text-amber-100">
+            <p className="font-semibold">Fiche en prévisualisation — informations à confirmer.</p>
+            <p className="mt-1">Aucun compte prestataire actif n’est associé à cette fiche. Vérifiez l’origine, le prix et la disponibilité avant toute décision; aucune réservation ni aucun paiement ne peut être effectué depuis cette page.</p>
           </div>
         )}
 
@@ -182,12 +171,12 @@ function ServicePageContent() {
               <div className="relative aspect-[16/10]">
                 <img src={service.image} alt={service.name} className="h-full w-full object-cover" />
                 <div className="absolute left-4 top-4 flex gap-2">
-                  {service.popular && (
+                  {isBookable && service.popular && (
                     <div className="rounded-full bg-gradient-to-r from-amber-500 to-red-500 px-3 py-1 text-xs font-semibold text-white">
                       🔥 Populaire
                     </div>
                   )}
-                  {service.instant && (
+                  {isBookable && service.instant && (
                     <div className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur">
                       ⚡ Instantané
                     </div>
@@ -216,20 +205,28 @@ function ServicePageContent() {
                     <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold uppercase text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
                       {categoryName(service.category)}
                     </span>
-                    <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
-                      <Check className="h-3 w-3 rounded-full bg-emerald-500 p-0.5 text-white" /> Vérifié •{" "}
-                      {service.provider.experience}
-                    </span>
+                    {isBookable && service.provider.verified && (
+                      <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+                        <Check className="h-3 w-3 rounded-full bg-emerald-500 p-0.5 text-white" /> Vérifié
+                      </span>
+                    )}
+                    {!isBookable && (
+                      <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                        Profil à confirmer
+                      </span>
+                    )}
                   </div>
                   <h1 className="mt-3 max-w-xl text-2xl font-bold tracking-tight sm:text-3xl">{service.name}</h1>
                   <p className="mt-2 text-zinc-600 dark:text-zinc-400">{service.description}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-1 rounded-full border border-zinc-200 px-3 py-1.5 dark:border-zinc-800">
-                    <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                    <span className="text-sm font-bold">{service.rating}</span>
-                    <span className="text-xs text-zinc-500">({service.reviews} avis)</span>
-                  </div>
+                  {isBookable && (
+                    <div className="flex items-center gap-1 rounded-full border border-zinc-200 px-3 py-1.5 dark:border-zinc-800">
+                      <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                      <span className="text-sm font-bold">{service.rating}</span>
+                      <span className="text-xs text-zinc-500">({service.reviews} avis)</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -237,7 +234,7 @@ function ServicePageContent() {
                 <div className="flex items-center gap-2 rounded-full bg-zinc-50 px-3 py-1.5 dark:bg-zinc-800">
                   <img src={service.provider.avatar} className="h-6 w-6 rounded-full object-cover" alt="" />
                   <span className="font-medium">{service.provider.name}</span>
-                  <Award className="h-3.5 w-3.5 text-amber-500" />
+                  {isBookable && service.provider.verified && <Award className="h-3.5 w-3.5 text-amber-500" />}
                 </div>
                 <div className="flex items-center gap-1.5 text-zinc-500">
                   <MapPin className="h-4 w-4" /> {service.city} · {service.location}
@@ -245,9 +242,11 @@ function ServicePageContent() {
                 <div className="flex items-center gap-1.5 text-zinc-500">
                   <Clock className="h-4 w-4" /> {Math.round(service.duration / 60)}h sur place
                 </div>
-                <div className="flex items-center gap-1.5 text-zinc-500">
-                  <Shield className="h-4 w-4" /> Annulation gratuite 72h
-                </div>
+                {isBookable && (
+                  <div className="flex items-center gap-1.5 text-zinc-500">
+                    <Shield className="h-4 w-4" /> Annulation gratuite 72h
+                  </div>
+                )}
               </div>
 
               <div className="mt-8">
@@ -278,7 +277,7 @@ function ServicePageContent() {
                     <Sparkles className="h-4 w-4" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold">Conseil Smart Booking RDC</div>
+                    <div className="text-sm font-semibold">Conseil FESTIKIVU</div>
                     <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                       Envoyez une demande avec un acompte indicatif de 50%. Aucun paiement n&apos;est encaissé dans l&apos;application : attendez des instructions vérifiées et confirmez le règlement manuellement avec l&apos;administration ou le prestataire.
                     </p>
@@ -288,7 +287,8 @@ function ServicePageContent() {
             </div>
 
             {/* Section Messagerie Client <-> Prestataire */}
-            <div className="mt-6 rounded-[24px] border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
+            {isBookable ? (
+              <div className="mt-6 rounded-[24px] border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
@@ -375,42 +375,45 @@ function ServicePageContent() {
                   )}
                 </div>
               )}
-            </div>
-
-            {/* Reviews */}
-            <div className="mt-6 rounded-[24px] border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
-              <h3 className="font-semibold">Avis clients • {service.reviews}</h3>
-              <div className="mt-4 grid gap-4">
-                {reviews.map((review, i) => (
-                  <div key={i} className="rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-800/50">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">{review.name}</span>
-                      <div className="flex">
-                        {Array.from({ length: review.rating }).map((_, j) => (
-                          <Star key={j} className="h-3 w-3 fill-amber-400 text-amber-400" />
-                        ))}
-                      </div>
-                    </div>
-                    <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{review.text}</p>
-                    <div className="mt-2 flex items-center gap-1 text-[11px] font-medium text-zinc-400">
-                      <Users className="h-3 w-3" /> {review.ceremony}
-                    </div>
-                  </div>
-                ))}
               </div>
+            ) : (
+              <div role="status" className="mt-6 flex gap-3 rounded-[24px] border border-amber-200 bg-amber-50 p-6 dark:border-amber-900/50 dark:bg-amber-950/20 sm:p-8">
+                <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" />
+                <div>
+                  <h3 className="font-semibold">Profil prestataire à confirmer</h3>
+                  <p className="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                    Aucun compte prestataire actif n’est associé à cette fiche. La réservation et la messagerie en ligne sont désactivées.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Les avis réels seront branchés aux retours vérifiés en base. */}
+            <div className="mt-6 rounded-[24px] border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
+              <h3 className="font-semibold">Avis clients</h3>
+              <p className="mt-2 text-sm leading-6 text-zinc-500">Aucun avis client vérifié n’est encore disponible pour cette fiche.</p>
             </div>
           </div>
 
           {/* Right - Booking widget */}
           <div>
-            <BookingWidget service={service} defaultEventId={eventId} onDateChange={setChosenDate} />
+            {isBookable ? (
+              <BookingWidget service={service} defaultEventId={eventId} onDateChange={setChosenDate} />
+            ) : (
+              <div role="status" className="rounded-[24px] border border-amber-200 bg-amber-50 p-6 dark:border-amber-900/50 dark:bg-amber-950/20">
+                <h2 className="font-semibold">Réservation non disponible</h2>
+                <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                  Aucun compte prestataire actif n’est relié à cette fiche. Le prix, l’origine et la disponibilité doivent être confirmés avant toute décision.
+                </p>
+              </div>
+            )}
 
             <div className="mt-4 rounded-[20px] border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
               <div className="flex items-center gap-3">
                 <img src={service.provider.avatar} className="h-10 w-10 rounded-full object-cover" alt="" />
                 <div className="min-w-0">
                   <div className="text-sm font-semibold">{service.provider.name}</div>
-                  <div className="text-xs text-zinc-500">Répond en ~5 min • {service.provider.experience}</div>
+                  <div className="text-xs text-zinc-500">{isBookable ? `Répond en ~5 min • ${service.provider.experience}` : "Profil prestataire à confirmer"}</div>
                 </div>
                 <div className="ml-auto text-right">
                   <div className="text-sm font-bold">{formatPrice(service.price)}</div>

@@ -127,7 +127,7 @@ export default function ProviderMessagesPage() {
                   <div className="text-xs text-zinc-500">Demande d&apos;information pour cérémonie</div>
                 </div>
                 <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                  Client vérifié Smart Booking
+                  Client vérifié FESTIKIVU
                 </span>
               </div>
 

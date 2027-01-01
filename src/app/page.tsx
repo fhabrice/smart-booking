@@ -136,13 +136,21 @@ export default function HomePage() {
             ) : filtered.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-[#d7d5c9] bg-white p-10 text-center"><Search className="mx-auto h-6 w-6 text-[#9a9d8f]" /><h3 className="mt-3 font-semibold">Aucun service trouvé</h3><p className="mt-2 text-sm text-zinc-500">Essayez une autre recherche, ville ou catégorie.</p><button onClick={() => { setQuery(""); setCategory("all"); setCity("all") }} className="mt-5 rounded-full border border-[#c5c9b8] px-5 py-2.5 text-sm font-semibold hover:bg-[#f3f5ed]">Effacer les filtres</button></div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {filtered.map((service, index) => (
-                  <Reveal key={service.id} delay={Math.min(index * 0.045, 0.27)}>
-                    <ServiceCard service={service} />
-                  </Reveal>
-                ))}
-              </div>
+              <>
+                {filtered.some((service) => service.bookable === false) && (
+                  <div role="status" className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm leading-6 text-amber-950">
+                    <p className="font-semibold">Catalogue en prévisualisation — fiches à confirmer.</p>
+                    <p className="mt-1">Les fiches signalées « à confirmer » ne sont pas reliées à un compte prestataire actif. Vérifiez l’origine, le prix et la disponibilité avant toute commande; aucune réservation ni aucun paiement n’est possible depuis ces fiches.</p>
+                  </div>
+                )}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {filtered.map((service, index) => (
+                    <Reveal key={service.id} delay={Math.min(index * 0.045, 0.27)}>
+                      <ServiceCard service={service} />
+                    </Reveal>
+                  ))}
+                </div>
+              </>
             )}
           </Reveal>
         </div>

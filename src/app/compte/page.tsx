@@ -52,7 +52,7 @@ export default function AccountPage() {
 
   return (
     <div className="mx-auto max-w-xl px-5 py-16">
-      <h1 className="text-3xl font-semibold">Votre compte Smart Booking</h1>
+      <h1 className="text-3xl font-semibold">Votre compte FESTIKIVU</h1>
       <p className="mt-3 text-sm text-zinc-600">Connectez-vous pour gérer vos réservations et vos cérémonies. Les prestataires se connectent avec le même compte sécurisé.</p>
 
       {(message || error || authError) && (

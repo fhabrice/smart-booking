@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Petit client HTTP pour les routes /api/* — Smart Booking RDC 🇨🇩
+ * Petit client HTTP pour les routes /api/* — FESTIKIVU 🇨🇩
  * ---------------------------------------------------------------------------
  * Toutes les données proviennent de la base Supabase via les Route Handlers
  * serveur. Ce helper normalise les réponses ({ ok, data } / { ok, error })

@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { CalendarDays, Sparkles, Menu, X, Plus, Ticket, Briefcase, ShoppingBag, ShieldCheck, Smartphone, UserRound } from "lucide-react"
@@ -40,14 +41,17 @@ export function Header() {
     <header className="sticky top-0 z-50 w-full border-b border-zinc-100 bg-[#faf8f3]/95 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/80">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:px-8">
         <div className="flex items-center gap-6 lg:gap-8">
-          <Link href="/" className="flex min-h-11 items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2b4232] text-white shadow-md">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <div className="leading-tight">
-              <span className="block text-[15px] font-bold tracking-tight">
-                Smart Booking <span className="text-[#87966e]">RDC</span>
-              </span>
+          <Link href="/" aria-label="FESTIKIVU — accueil" className="flex min-h-11 items-center">
+            <div className="flex flex-col items-start leading-tight">
+              <Image
+                src="/brand/festikivu-logo.png"
+                alt="FESTIKIVU"
+                width={1817}
+                height={757}
+                priority
+                sizes="150px"
+                className="h-[44px] w-auto rounded-md bg-white object-contain shadow-sm sm:h-[56px]"
+              />
               <span className="hidden text-[10px] font-medium text-zinc-500 sm:block">
                 Tous les services de votre cérémonie 🇨🇩
               </span>

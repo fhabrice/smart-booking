@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Smart Booking RDC 🇨🇩 — Chargement du catalogue initial dans Supabase (REST)
+ * FESTIKIVU 🇨🇩 — Chargement du catalogue initial dans Supabase (REST)
  * ---------------------------------------------------------------------------
  * Insère (idempotent — upsert sur id) les 6 prestataires partenaires et les
  * 20 prestations du catalogue initial directement via l'API REST PostgREST

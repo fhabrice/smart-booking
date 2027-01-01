@@ -44,7 +44,7 @@ export default function ProfileScreen() {
         </View>
 
         <Text style={styles.title}>Votre compte</Text>
-        <Text style={styles.subtitle}>Gérez votre connexion et retrouvez vos réservations Smart Booking.</Text>
+        <Text style={styles.subtitle}>Gérez votre connexion et retrouvez vos réservations FESTIKIVU.</Text>
 
         {loading ? (
           <View style={styles.loadingCard}>
@@ -56,14 +56,14 @@ export default function ProfileScreen() {
             <View style={styles.accountCard}>
               <View style={styles.accountAvatar}><Text style={styles.accountAvatarText}>{(user.displayName || user.email || "S").trim().charAt(0).toUpperCase()}</Text></View>
               <Text style={styles.accountEyebrow}>{user.role === "customer" ? "COMPTE CLIENT" : "COMPTE PRESTATAIRE"}</Text>
-              <Text style={styles.accountName}>{user.displayName || user.email || "Compte Smart Booking"}</Text>
+              <Text style={styles.accountName}>{user.displayName || user.email || "Compte FESTIKIVU"}</Text>
               {user.email ? <Text style={styles.accountEmail}>{user.email}</Text> : null}
 
               {user.role === "provider" && user.provider ? (
                 <View style={styles.providerCard}>
                   <Text style={styles.providerName}>{user.provider.name}</Text>
                   <Text style={styles.providerStatus}>{providerStatusLabel(user.provider.status)}</Text>
-                  {user.provider.status === "suspended" ? <Text style={styles.providerNote}>Pour toute question concernant votre compte, contactez l’équipe Smart Booking.</Text> : null}
+                  {user.provider.status === "suspended" ? <Text style={styles.providerNote}>Pour toute question concernant votre compte, contactez l’équipe FESTIKIVU.</Text> : null}
                 </View>
               ) : null}
 

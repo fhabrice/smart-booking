@@ -204,7 +204,7 @@ export default function NewBookingScreen() {
             </View>
             <View style={styles.serviceCopy}>
               <Text numberOfLines={2} style={styles.serviceName}>{service.name}</Text>
-              <Text numberOfLines={1} style={styles.serviceProvider}>{service.provider?.name ?? "Prestataire Smart Booking"} · {service.city || "RDC"}</Text>
+              <Text numberOfLines={1} style={styles.serviceProvider}>{service.provider?.name ?? "Prestataire FESTIKIVU"} · {service.city || "RDC"}</Text>
               <Text style={styles.servicePrice}>{formatUsd(service.price)} <Text style={styles.servicePriceUnit}>/ {service.priceUnit || "prestation"}</Text></Text>
             </View>
           </View>

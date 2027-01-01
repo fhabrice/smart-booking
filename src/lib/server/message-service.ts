@@ -40,7 +40,7 @@ export async function createAuthorizedMessage(
     return dbCreateMessage({
       threadId,
       fromRole: "admin",
-      fromName: "Smart Booking Admin",
+      fromName: "FESTIKIVU Admin",
       toRole: "provider",
       toName: peer.providerName,
       content,
@@ -60,7 +60,7 @@ export async function createAuthorizedMessage(
         fromRole: "provider",
         fromName: actor.providerName ?? actor.displayName ?? "Prestataire",
         toRole: "admin",
-        toName: "Smart Booking Admin",
+        toName: "FESTIKIVU Admin",
         content,
         senderUserId: actor.userId,
         recipientUserId: null,
@@ -108,7 +108,7 @@ export async function createAuthorizedMessage(
   return dbCreateMessage({
     threadId,
     fromRole: "client",
-    fromName: actor.displayName || actor.email || "Client Smart Booking",
+    fromName: actor.displayName || actor.email || "Client FESTIKIVU",
     toRole: "provider",
     toName: target.providerName,
     content,

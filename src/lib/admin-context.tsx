@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react"
 
 /**
- * Session administrateur — Smart Booking RDC 🇨🇩
+ * Session administrateur — FESTIKIVU 🇨🇩
  * ---------------------------------------------------------------------------
  * Le code secret n'est **jamais** présent dans le code client : la vérification
  * est faite par la Route Handler `/api/admin/auth` (voir

@@ -183,7 +183,7 @@ export default function ProviderFlyersPage() {
       // En-tête Brand
       ctx.fillStyle = "#ffffff"
       ctx.font = "bold 34px sans-serif"
-      ctx.fillText("✦ SMART BOOKING RDC 🇨🇩", 80, isStory ? 140 : 110)
+      ctx.fillText("✦ FESTIKIVU 🇨🇩", 80, isStory ? 140 : 110)
 
       ctx.fillStyle = theme.canvasColors.accent
       ctx.font = "bold 28px sans-serif"
@@ -286,7 +286,7 @@ export default function ProviderFlyersPage() {
 
       ctx.fillStyle = theme.canvasColors.subtext
       ctx.font = "22px sans-serif"
-      ctx.fillText(`${activeService?.city || "Kinshasa"} • Smart Booking RDC`, 650, footerY + (isStory ? 170 : 140))
+      ctx.fillText(`${activeService?.city || "Kinshasa"} • FESTIKIVU`, 650, footerY + (isStory ? 170 : 140))
 
       // Export
       const dataUrl = canvas.toDataURL("image/png")
@@ -309,7 +309,7 @@ export default function ProviderFlyersPage() {
       `⚡ *Acompte demandé (50%, non payé)* — paiement à confirmer manuellement\n` +
       `📍 *Ville* : ${activeService?.city || "Kinshasa"} (${activeService?.location || "Centre-ville"})\n\n` +
       `📲 Contact WhatsApp direct : ${whatsappContact}\n` +
-      `Réservez en ligne sur Smart Booking RDC !`
+      `Réservez en ligne sur FESTIKIVU !`
 
     navigator.clipboard.writeText(text)
     setCopied(true)
@@ -321,7 +321,7 @@ export default function ProviderFlyersPage() {
       `*${activeService?.name || session}*\n` +
       `${tagline}\n\n` +
       `💰 Tarif : ${formatPrice(displayPrice)} (≈ ${formatPriceFC(displayPrice)})\n` +
-      `📲 Réservez avec moi sur WhatsApp au ${whatsappContact} via Smart Booking RDC !`
+      `📲 Réservez avec moi sur WhatsApp au ${whatsappContact} via FESTIKIVU !`
 
     const url = `https://wa.me/?text=${encodeURIComponent(text)}`
     window.open(url, "_blank")
@@ -576,7 +576,7 @@ export default function ProviderFlyersPage() {
                   ✦
                 </div>
                 <div>
-                  <span className="text-xs font-bold tracking-wider">SMART BOOKING RDC</span>
+                  <span className="text-xs font-bold tracking-wider">FESTIKIVU</span>
                   <span className="block text-[9px] text-white/70">Plateforme certifiée 🇨🇩</span>
                 </div>
               </div>

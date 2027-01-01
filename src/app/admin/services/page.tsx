@@ -91,7 +91,7 @@ export default function AdminServicesPage() {
 
     rejectService(
       rejectModalService.id,
-      rejectFeedback.trim() || "Prestation non conforme aux critères Smart Booking RDC"
+      rejectFeedback.trim() || "Prestation non conforme aux critères FESTIKIVU"
     )
 
     setRejectModalService(null)

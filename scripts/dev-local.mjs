@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Smart Booking RDC 🇨🇩 — Environnement de développement 100 % local
+ * FESTIKIVU 🇨🇩 — Environnement de développement 100 % local
  * ---------------------------------------------------------------------------
  * `npm run dev:local` lance d'un seul coup :
  *
  *   1. un PostgreSQL EMBARQUÉ réel (PostgreSQL 18 via `embedded-postgres`,
  *      données persistées dans .pgdata/) sur le port 54322 ;
  *   2. l'installation automatique du schéma `supabase-schema.sql` puis du
- *      catalogue initial réel `seed-catalog.sql` (première exécution) ;
+ *      jeu de fiches préremplies `seed-catalog.sql` (première exécution) ;
  *   3. un serveur REST local compatible PostgREST/Supabase
  *      (scripts/local-rest-server.mjs) sur le port 54321 ;
  *   4. `next dev -H 0.0.0.0 -p 3000` avec SUPABASE_URL pointant sur ce
@@ -242,7 +242,7 @@ const seeded = await withClient(async (client) => {
 })
 
 if (!seeded) {
-  console.log("🌼 Chargement du catalogue initial réel (seed-catalog.sql)…")
+  console.log("🌼 Chargement du jeu de fiches préremplies (seed-catalog.sql)…")
   await withClient(async (client) => {
     await client.query(read("seed-catalog.sql"))
     await client.query(

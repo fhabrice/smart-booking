@@ -121,14 +121,14 @@ export default function CartPage() {
   }
 
   const handleShareWhatsApp = () => {
-    const text = `🇨🇩 *Devis Smart Booking RDC*\n` +
+    const text = `🇨🇩 *Devis FESTIKIVU*\n` +
       `Cérémonie : ${ceremonyTitle || "Événement"}\n` +
       `Services réservés (${itemCount}) : ` +
       items.map((i) => `\n- ${i.service.name} (${formatPrice(i.service.price)})`).join("") +
       `\n\n*Total* : ${formatPrice(totalUSD)} (≈ ${formatPriceFC(totalUSD)})\n` +
       `*Acompte demandé (non payé)* : ${formatPrice(depositUSD)}\n` +
       `*Solde estimatif* : ${formatPrice(balanceUSD)}\n` +
-      `Réf. Smart Booking RDC`
+      `Réf. FESTIKIVU`
 
     const url = `https://wa.me/?text=${encodeURIComponent(text)}`
     window.open(url, "_blank")
@@ -557,7 +557,7 @@ export default function CartPage() {
                     ✦
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold">SMART BOOKING RDC</h2>
+                    <h2 className="text-lg font-bold">FESTIKIVU</h2>
                     <p className="text-xs text-zinc-500">Plateforme officielle de réservation de cérémonie 🇨🇩</p>
                   </div>
                 </div>
@@ -687,7 +687,7 @@ export default function CartPage() {
               <div className="mt-5 space-y-4 text-xs">
                 <div className="flex flex-wrap justify-between gap-2">
                   <div>
-                    <div className="font-semibold">Smart Booking RDC — estimation</div>
+                    <div className="font-semibold">FESTIKIVU — estimation</div>
                     <div className="text-zinc-500">Document indicatif, non émis comme facture.</div>
                   </div>
                   <div className="text-right text-zinc-500">Préparé le {format(new Date(), "d MMMM yyyy", { locale: fr })}</div>
@@ -713,7 +713,7 @@ export default function CartPage() {
                 </div>
 
                 <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-                  Aucun paiement n&apos;a été effectué par Smart Booking. N&apos;envoyez pas d&apos;argent à partir de cet aperçu. La demande reste en attente jusqu&apos;à vérification manuelle.
+                  Aucun paiement n&apos;a été effectué par FESTIKIVU. N&apos;envoyez pas d&apos;argent à partir de cet aperçu. La demande reste en attente jusqu&apos;à vérification manuelle.
                 </div>
               </div>
             </div>

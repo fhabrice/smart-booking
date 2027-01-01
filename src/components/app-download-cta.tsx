@@ -40,14 +40,14 @@ function GooglePlayMark() {
   return (
     <svg aria-hidden="true" viewBox="0 0 32 32" className="h-8 w-8 shrink-0">
       <defs>
-        <linearGradient id="smart-booking-play-mark" x1="5" y1="4" x2="27" y2="28" gradientUnits="userSpaceOnUse">
+        <linearGradient id="festikivu-play-mark" x1="5" y1="4" x2="27" y2="28" gradientUnits="userSpaceOnUse">
           <stop stopColor="#42C8F5" />
           <stop offset="0.36" stopColor="#47C776" />
           <stop offset="0.69" stopColor="#F6D34A" />
           <stop offset="1" stopColor="#F16C5B" />
         </linearGradient>
       </defs>
-      <path d="M6.7 3.7c-.7-.4-1.6.1-1.6.9v22.8c0 .8.9 1.3 1.6.9L27 17c.8-.5.8-1.5 0-2L6.7 3.7Z" fill="url(#smart-booking-play-mark)" />
+      <path d="M6.7 3.7c-.7-.4-1.6.1-1.6.9v22.8c0 .8.9 1.3 1.6.9L27 17c.8-.5.8-1.5 0-2L6.7 3.7Z" fill="url(#festikivu-play-mark)" />
     </svg>
   )
 }
@@ -86,7 +86,7 @@ function StoreBadge({ store }: { store: (typeof stores)[number] }) {
       href={store.href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Télécharger Smart Booking RDC sur ${store.name}`}
+      aria-label={`Télécharger FESTIKIVU sur ${store.name}`}
       className={`${className} hover:-translate-y-0.5 hover:border-[#e3bd79]/60 hover:bg-[#18221b] focus-visible:outline-white`}
     >
       {content}
@@ -96,7 +96,7 @@ function StoreBadge({ store }: { store: (typeof stores)[number] }) {
 
 function PhonePreview() {
   return (
-    <div role="img" aria-label="Aperçu de l’application Smart Booking RDC sur un téléphone" className="relative mx-auto h-[455px] w-full max-w-[350px]">
+    <div role="img" aria-label="Aperçu de l’application FESTIKIVU sur un téléphone" className="relative mx-auto h-[455px] w-full max-w-[350px]">
       <div className="absolute left-1/2 top-12 h-72 w-72 -translate-x-1/2 rounded-full bg-[#e3bd79]/15 blur-3xl" />
       <div className="phone-float absolute left-1/2 top-2 w-[238px] -translate-x-1/2 rotate-[3deg] rounded-[40px] border-[7px] border-[#101511] bg-[#101511] p-[5px] shadow-[0_35px_80px_rgba(0,0,0,0.48)]">
         <div className="relative h-[420px] overflow-hidden rounded-[30px] bg-[#faf8f3] text-[#29382c]">

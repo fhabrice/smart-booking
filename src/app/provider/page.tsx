@@ -116,7 +116,7 @@ export default function ProviderLoginPage() {
             <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
               Développez votre activité avec{" "}
               <span className="bg-gradient-to-r from-amber-300 to-red-300 bg-clip-text text-transparent">
-                Smart Booking
+                FESTIKIVU
               </span>
             </h1>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-white/70 sm:text-base">
@@ -459,7 +459,7 @@ export default function ProviderLoginPage() {
                   <ShieldCheck className="h-4 w-4" /> Processus de vérification administrative :
                 </div>
                 <p className="mt-1 text-zinc-600 dark:text-zinc-400">
-                  Votre dossier sera transmis aux administrateurs Smart Booking RDC pour validation de conformité. Vos nouvelles prestations publiées passeront également par l&apos;approbation admin avant mise en vitrine.
+                  Votre dossier sera transmis aux administrateurs FESTIKIVU pour validation de conformité. Vos nouvelles prestations publiées passeront également par l&apos;approbation admin avant mise en vitrine.
                 </p>
               </div>
 

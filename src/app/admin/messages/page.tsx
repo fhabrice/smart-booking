@@ -27,7 +27,7 @@ export default function AdminMessagesPage() {
     sendMessage({
       threadId: currentThread.threadId,
       fromRole: "admin",
-      fromName: "Smart Booking Admin",
+      fromName: "FESTIKIVU Admin",
       toRole: "provider",
       toName: currentThread.providerName,
       content: replyText.trim(),

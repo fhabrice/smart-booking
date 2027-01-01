@@ -7,7 +7,7 @@ import { useUserAuth } from "./user-auth-context"
 import { useAdmin } from "./admin-context"
 
 /**
- * Réservations & cérémonies — Smart Booking RDC 🇨🇩
+ * Réservations & cérémonies — FESTIKIVU 🇨🇩
  * ---------------------------------------------------------------------------
  * Toutes les réservations et cérémonies vivent en base et sont chargées selon
  * la session Auth vérifiée côté serveur. Les identifiants envoyés par le

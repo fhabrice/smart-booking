@@ -1,4 +1,4 @@
-import { getSupabaseAdmin } from "./supabase"
+import { getSupabaseAdmin, getSupabasePublic } from "./supabase"
 import { splitPayment } from "../commission"
 import type {
   Booking,
@@ -12,11 +12,11 @@ import type {
 } from "../types"
 
 /**
- * Couche d'accès aux données — Smart Booking RDC 🇨🇩 (SERVEUR UNIQUEMENT)
+ * Couche d'accès aux données — FESTIKIVU 🇨🇩 (SERVEUR UNIQUEMENT)
  * ---------------------------------------------------------------------------
- * Toutes les données de l'application proviennent de la base Supabase
- * (PostgreSQL). Ce module n'est appelé que par les Route Handlers `/api/*`,
- * avec la clé `service_role` (jamais exposée au navigateur).
+ * Toutes les données proviennent de Supabase (PostgreSQL). Les Route Handlers
+ * publics lisent uniquement la vue filtrée `services_public` avec la clé anon;
+ * les lectures privées et écritures utilisent `service_role`, côté serveur.
  *
  * Les noms de tables / colonnes correspondent exactement à
  * `supabase-schema.sql` (+ `migration-paiement-direct.sql`).
@@ -187,30 +187,24 @@ export function rowToPayout(row: Row): PayoutRequest {
 //  PRESTATIONS (services)
 // ===========================================================================
 
-/** Vitrine publique : approuvées, non supprimées, non en pause, prestataire non suspendu. */
+/**
+ * Vitrine publique lue depuis une vue dédiée : seules les prestations
+ * approuvées et les champs non sensibles sont accessibles avec la clé anon.
+ * Les fiches de partenaires sans compte lié restent visibles, non réservables.
+ */
 export async function dbListPublicServices(): Promise<Service[]> {
-  const sb = getSupabaseAdmin()
+  const sb = getSupabaseAdmin() ?? getSupabasePublic()
   if (!sb) fail("listPublicServices", "client indisponible")
-  const [{ data, error }, { data: unavailableProviders, error: providersError }] = await Promise.all([
-    sb!
-      .from("services")
-      .select("*")
-      .eq("admin_approval_status", "approved")
-      .eq("is_deleted", false)
-      .eq("paused", false)
-      .not("provider_id", "is", null)
-      .order("created_at", { ascending: false }),
-    sb!.from("providers").select("id, user_id, status"),
-  ])
+  const { data, error } = await sb
+    .from("services_public")
+    .select("*")
+    .order("created_at", { ascending: false })
   if (error) fail("listPublicServices", error.message)
-  if (providersError) fail("listPublicServices providers", providersError.message)
-  const unavailableIds = new Set((unavailableProviders ?? [])
-    .filter((provider: Row) => provider.status !== "approved" || !provider.user_id)
-    .map((provider: Row) => String(provider.id)))
-  return (data ?? [])
-    .filter((row: Row) => !unavailableIds.has(String(row.provider_id)))
-    .map(rowToService)
-    .map((service) => ({ ...service, adminFeedback: undefined }))
+  return (data ?? []).map((row: Row) => ({
+    ...rowToService(row),
+    bookable: Boolean(row.bookable),
+    adminFeedback: undefined,
+  }))
 }
 
 /** Toutes les prestations (tous statuts, suppressions logiques incluses) — admin. */

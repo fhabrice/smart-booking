@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -12,6 +13,7 @@ import {
   type TextInputInstance,
 } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
+import festikivuLogo from "@/assets/images/festikivu-logo.png"
 import { SymbolView } from "expo-symbols"
 import { useRouter } from "expo-router"
 import { ServiceCard } from "@/components/ServiceCard"
@@ -83,11 +85,13 @@ export default function DiscoverScreen() {
     <View>
       <View style={styles.topBar}>
         <View style={styles.brandRow}>
-          <View style={styles.brandMark}><Text style={styles.brandMarkText}>✦</Text></View>
-          <View>
-            <Text style={styles.brandName}>Smart Booking <Text style={styles.brandAccent}>RDC</Text></Text>
-            <Text style={styles.brandCaption}>Les beaux moments commencent ici</Text>
-          </View>
+          <Image
+            source={festikivuLogo}
+            resizeMode="contain"
+            alt="FESTIKIVU"
+            style={styles.brandLogo}
+          />
+          <Text style={styles.brandCaption}>Les beaux moments commencent ici</Text>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -231,7 +235,7 @@ export default function DiscoverScreen() {
             colors={[palette.forest]}
           />
         }
-        ListFooterComponent={visibleServices.length > 0 ? <Text style={styles.catalogueNote}>Prestations issues du catalogue Smart Booking RDC.</Text> : undefined}
+        ListFooterComponent={visibleServices.length > 0 ? <Text style={styles.catalogueNote}>Prestations issues du catalogue FESTIKIVU.</Text> : undefined}
       />
     </SafeAreaView>
   )
@@ -255,33 +259,19 @@ const styles = StyleSheet.create({
     marginBottom: 17,
   },
   brandRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 1,
   },
-  brandMark: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 14,
-    backgroundColor: palette.forest,
-  },
-  brandMarkText: {
-    color: palette.gold,
-    fontSize: 25,
-  },
-  brandName: {
-    color: palette.ink,
-    fontSize: 15,
-    fontWeight: "800",
-    letterSpacing: -0.3,
-  },
-  brandAccent: {
-    color: palette.sage,
+  brandLogo: {
+    width: 150,
+    height: 50,
   },
   brandCaption: {
-    marginTop: 2,
+    marginTop: -3,
+    marginLeft: 6,
     color: palette.muted,
     fontSize: 10,
   },

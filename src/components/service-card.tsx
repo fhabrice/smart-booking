@@ -12,6 +12,7 @@ export function ServiceCard({ service, featured }: { service: Service; featured?
   const [liked, setLiked] = useState(false)
   const { isInCart, addItem } = useCart()
   const inCart = isInCart(service.id)
+  const isBookable = service.bookable !== false
 
   const handleAddToCart = () => {
     addItem(service)
@@ -38,12 +39,12 @@ export function ServiceCard({ service, featured }: { service: Service; featured?
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
 
           <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">
-            {service.popular && (
+            {isBookable && service.popular && (
               <div className="rounded-full bg-gradient-to-r from-amber-500 to-red-500 px-3 py-1 text-xs font-semibold text-white shadow-sm">
                 🔥 Populaire
               </div>
             )}
-            {service.instant && (
+            {isBookable && service.instant && (
               <div className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur dark:bg-zinc-800/90">
                 ⚡ Instantané
               </div>
@@ -51,11 +52,13 @@ export function ServiceCard({ service, featured }: { service: Service; featured?
           </div>
 
           <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between">
-            <div className="flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur dark:bg-zinc-800/90">
-              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-              <span className="font-semibold">{service.rating}</span>
-              <span className="text-zinc-500">({service.reviews})</span>
-            </div>
+            {isBookable && (
+              <div className="flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur dark:bg-zinc-800/90">
+                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                <span className="font-semibold">{service.rating}</span>
+                <span className="text-zinc-500">({service.reviews})</span>
+              </div>
+            )}
             <div className="hidden items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur md:flex">
               <MapPin className="h-3 w-3" /> {service.city}
             </div>
@@ -79,36 +82,46 @@ export function ServiceCard({ service, featured }: { service: Service; featured?
             <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
               {categoryName(service.category)}
             </span>
-            {service.provider.verified && (
+            {isBookable && service.provider.verified && (
               <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                 <Check className="h-3 w-3 rounded-full bg-emerald-500 p-0.5 text-white" /> Vérifié
               </span>
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            className={cn(
-              "flex min-h-11 touch-manipulation items-center gap-1 rounded-full px-3 py-2 text-[11px] font-semibold transition-all sm:min-h-0 sm:px-2.5 sm:py-1",
-              inCart
-                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                : "bg-zinc-100 text-zinc-700 hover:bg-amber-100 hover:text-amber-800 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-amber-900/40 dark:hover:text-amber-300"
-            )}
-            aria-label={inCart ? "Cette prestation est déjà dans votre devis" : "Ajouter cette prestation à votre devis"}
-            aria-pressed={inCart}
-            title={inCart ? "Déjà dans votre devis" : "Ajouter à votre panier / devis"}
-          >
-            {inCart ? (
-              <>
-                <Check className="h-3 w-3 text-emerald-600" /> Au panier
-              </>
-            ) : (
-              <>
-                <Plus className="h-3 w-3" /> Devis
-              </>
-            )}
-          </button>
+          {!isBookable ? (
+            <span
+              role="status"
+              title="Aucun compte prestataire actif n'est associé à cette fiche. Vérifiez les informations avant toute réservation."
+              className="inline-flex min-h-11 items-center rounded-full bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800 sm:min-h-0 sm:px-2.5 sm:py-1 dark:bg-amber-950/40 dark:text-amber-300"
+            >
+              Fiche à confirmer
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              className={cn(
+                "flex min-h-11 touch-manipulation items-center gap-1 rounded-full px-3 py-2 text-[11px] font-semibold transition-all sm:min-h-0 sm:px-2.5 sm:py-1",
+                inCart
+                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                  : "bg-zinc-100 text-zinc-700 hover:bg-amber-100 hover:text-amber-800 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-amber-900/40 dark:hover:text-amber-300"
+              )}
+              aria-label={inCart ? "Cette prestation est déjà dans votre devis" : "Ajouter cette prestation à votre devis"}
+              aria-pressed={inCart}
+              title={inCart ? "Déjà dans votre devis" : "Ajouter à votre panier / devis"}
+            >
+              {inCart ? (
+                <>
+                  <Check className="h-3 w-3 text-emerald-600" /> Au panier
+                </>
+              ) : (
+                <>
+                  <Plus className="h-3 w-3" /> Devis
+                </>
+              )}
+            </button>
+          )}
         </div>
 
         <h3 className="line-clamp-2 text-[15px] font-semibold leading-tight tracking-tight md:text-base">
@@ -140,7 +153,8 @@ export function ServiceCard({ service, featured }: { service: Service; featured?
               ≈ {formatPriceFC(service.price)}
             </div>
             <div className="mt-1 flex items-center gap-1 text-[11px] text-zinc-500">
-              <Clock className="h-3 w-3 shrink-0" /> Réservation sur demande
+              <Clock className="h-3 w-3 shrink-0" />
+              {isBookable ? "Réservation sur demande" : "Prix et disponibilité à confirmer"}
             </div>
           </div>
           <Link

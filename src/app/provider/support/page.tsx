@@ -24,7 +24,7 @@ export default function ProviderSupportPage() {
       fromRole: "provider",
       fromName: providerName,
       toRole: "admin",
-      toName: "Smart Booking Admin",
+      toName: "FESTIKIVU Admin",
       content,
     })
     setMessageText("")
@@ -52,7 +52,7 @@ export default function ProviderSupportPage() {
         </div>
         <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Assistance & Modération Admin</h1>
         <p className="mt-1 text-sm text-zinc-500">
-          Communiquez en direct avec l&apos;équipe d&apos;administration Smart Booking RDC pour faire valider vos prestations, poser des questions ou certifier votre compte.
+          Communiquez en direct avec l&apos;équipe d&apos;administration FESTIKIVU pour faire valider vos prestations, poser des questions ou certifier votre compte.
         </p>
       </div>
 
@@ -66,7 +66,7 @@ export default function ProviderSupportPage() {
                   🛡️
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm">Équipe d&apos;Administration Smart Booking RDC</h3>
+                  <h3 className="font-bold text-sm">Équipe d&apos;Administration FESTIKIVU</h3>
                   <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                     <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" /> En ligne • Réponse en moins de 15 min
                   </div>
@@ -100,7 +100,7 @@ export default function ProviderSupportPage() {
                         }`}
                       >
                         <div className="text-[10px] font-bold opacity-75 mb-1 flex items-center gap-1">
-                          {isAdmin ? "🛡️ Administration Smart Booking" : "Vous"}
+                          {isAdmin ? "🛡️ Administration FESTIKIVU" : "Vous"}
                         </div>
                         <div>{msg.content}</div>
                       </div>
@@ -126,7 +126,7 @@ export default function ProviderSupportPage() {
               <input
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
-                placeholder="Écrivez votre message à l'administration Smart Booking…"
+                placeholder="Écrivez votre message à l'administration FESTIKIVU…"
                 className="flex-1 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-medium focus:border-amber-500 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
               />
               <Button type="submit" size="sm" className="gap-1 bg-gradient-to-r from-amber-500 to-red-500 font-bold">

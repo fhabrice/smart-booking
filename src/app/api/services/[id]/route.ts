@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { dbUnavailable, isSupabaseConfigured } from "@/lib/server/supabase"
+import { dbUnavailable, isSupabaseConfigured, isSupabasePublicConfigured } from "@/lib/server/supabase"
 import { getRequestActor, hasSameOrigin } from "@/lib/server/authorization"
 import {
   dbDeleteService,
@@ -20,15 +20,17 @@ const PROVIDER_EDITABLE = new Set([
 ])
 
 export async function GET(request: NextRequest, { params }: Params) {
-  if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
+  if (!isSupabasePublicConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
   try {
     const { id } = await params
     const actor = await getRequestActor(request)
     if (actor?.role === "admin") {
+      if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
       const service = await dbGetService(id)
       return service ? NextResponse.json({ ok: true, data: service }) : NextResponse.json({ ok: false, error: "Prestation introuvable." }, { status: 404 })
     }
     if (actor?.role === "provider" && actor.providerId) {
+      if (!isSupabaseConfigured) return NextResponse.json(dbUnavailable(), { status: 503 })
       const owner = await dbGetServiceOwner(id)
       if (owner?.providerId === actor.providerId) {
         const service = await dbGetService(id)

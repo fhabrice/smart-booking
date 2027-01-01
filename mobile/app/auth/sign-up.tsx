@@ -1,7 +1,8 @@
 import { useState } from "react"
 import { Link, Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
+import festikivuLogo from "@/assets/images/festikivu-logo.png"
 import { useMobileAuth } from "@/lib/auth-context"
 import { palette, radii } from "@/constants/theme"
 
@@ -39,8 +40,12 @@ export default function SignUpScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <Stack.Screen options={{ title: "Créer un compte", headerShown: true }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.brandMark}><Text style={styles.brandMarkText}>✦</Text></View>
-        <Text style={styles.eyebrow}>VOTRE PROCHAIN BEAU MOMENT</Text>
+        <Image
+          source={festikivuLogo}
+          resizeMode="contain"
+          alt="FESTIKIVU"
+          style={styles.brandLogo}
+        />
         <Text style={styles.title}>Créer un compte client.</Text>
         <Text style={styles.subtitle}>Un compte client vous permet de garder vos événements et vos demandes de réservation au même endroit.</Text>
 
@@ -86,10 +91,8 @@ export default function SignUpScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: palette.background },
   content: { flexGrow: 1, justifyContent: "center", padding: 24, paddingBottom: 32 },
-  brandMark: { width: 54, height: 54, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: palette.forest },
-  brandMarkText: { color: palette.gold, fontSize: 32 },
-  eyebrow: { marginTop: 20, color: palette.sage, fontSize: 9, fontWeight: "800", letterSpacing: 1.5 },
-  title: { marginTop: 8, color: palette.ink, fontFamily: "Georgia", fontSize: 32, fontWeight: "700", lineHeight: 39 },
+  brandLogo: { width: 230, height: 96, alignSelf: "flex-start", borderRadius: 10, backgroundColor: "#FFFFFF" },
+  title: { marginTop: 20, color: palette.ink, fontFamily: "Georgia", fontSize: 32, fontWeight: "700", lineHeight: 39 },
   subtitle: { maxWidth: 360, marginTop: 8, color: palette.muted, fontSize: 14, lineHeight: 22 },
   warning: { marginTop: 18, borderRadius: radii.small, backgroundColor: palette.goldSoft, padding: 12, color: palette.forest, fontSize: 12, lineHeight: 18 },
   error: { marginTop: 15, borderRadius: radii.small, backgroundColor: palette.errorSoft, padding: 12, color: palette.error, fontSize: 12, lineHeight: 18 },
